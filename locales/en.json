@@ -527,5 +527,12 @@
   "btn_mark_paid_off": "Mark as paid off",
   "btn_return_active_credit": "Return to active",
   "toast_credit_paid_off": "Credit marked as paid off and archived",
-  "toast_credit_returned_active": "Credit returned to active"
+  "toast_credit_returned_active": "Credit returned to active",
+  "ninja_chip_label": "{m} mo (+{p}%)",
+  "tip_ninja_rates": "Configure Ninja rates (%)",
+  "ninja_rates_title": "Ninja fee rates by term (%)",
+  "ninja_rates_term": "{m} mo.",
+  "ninja_rates_reset": "Reset defaults",
+  "toast_ninja_rates_saved": "Ninja rates saved",
+  "toast_ninja_rates_reset": "Ninja rates reset"
 }

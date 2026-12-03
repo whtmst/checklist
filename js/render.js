@@ -1231,6 +1231,19 @@
         row.appendChild(left);
 
         var actions = el('div', 'pref-row-actions');
+        var isNinja = bt.id === 'ninja';
+        var ninjaOpen = isNinja && handlers && handlers.isNinjaRatesOpen && handlers.isNinjaRatesOpen();
+
+        if (isNinja) {
+          var pctBtn = el('button', 'icon-action icon-action--pct' + (ninjaOpen ? ' is-active' : ''), '%');
+          pctBtn.type = 'button';
+          pctBtn.title = WM.i18n.t('tip_ninja_rates');
+          pctBtn.addEventListener('click', function () {
+            if (handlers && handlers.onToggleNinjaRatesPanel) handlers.onToggleNinjaRatesPanel();
+          });
+          actions.appendChild(pctBtn);
+        }
+
         var eyeBtn = el('button', 'icon-action');
         eyeBtn.type = 'button';
         eyeBtn.title = WM.i18n.t(bt.hidden ? 'tip_show' : 'tip_hide');
@@ -1240,6 +1253,44 @@
 
         row.appendChild(actions);
         ctList.appendChild(row);
+
+        if (isNinja && ninjaOpen) {
+          var panel = el('div', 'ninja-rates-panel');
+          var head = el('div', 'ninja-rates-head');
+          head.appendChild(el('span', 'ninja-rates-title', WM.i18n.t('ninja_rates_title')));
+          var resetBtn = el('button', 'btn btn-ghost btn-sm', WM.i18n.t('ninja_rates_reset'));
+          resetBtn.type = 'button';
+          resetBtn.addEventListener('click', function () {
+            if (handlers && handlers.onResetNinjaRates) handlers.onResetNinjaRates();
+          });
+          head.appendChild(resetBtn);
+          panel.appendChild(head);
+
+          var grid = el('div', 'ninja-rates-grid');
+          var rates = WM.storage.getNinjaRates();
+          (WM.CONFIG.NINJA_TERMS || [3, 6, 12, 18, 22]).forEach(function (term) {
+            var field = el('div', 'ninja-rate-field');
+            var lbl = document.createElement('label');
+            lbl.textContent = WM.i18n.t('ninja_rates_term', { m: term });
+            var inp = document.createElement('input');
+            inp.type = 'number';
+            inp.className = 'input input-mono';
+            inp.min = '0';
+            inp.max = '500';
+            inp.step = '0.1';
+            inp.value = String(rates[term]);
+            inp.addEventListener('change', function () {
+              if (handlers && handlers.onUpdateNinjaRate) {
+                handlers.onUpdateNinjaRate(term, inp.value);
+              }
+            });
+            field.appendChild(lbl);
+            field.appendChild(inp);
+            grid.appendChild(field);
+          });
+          panel.appendChild(grid);
+          ctList.appendChild(panel);
+        }
       });
 
       ctPrefs.customs.forEach(function (ct) {

@@ -527,5 +527,12 @@
   "btn_mark_paid_off": "Kredit ödənilib",
   "btn_return_active_credit": "Aktivlərə qaytar",
   "toast_credit_paid_off": "Kredit ödənilmiş kimi işarələndi və arxivə köçürüldü",
-  "toast_credit_returned_active": "Kredit aktivlərə qaytarıldı"
+  "toast_credit_returned_active": "Kredit aktivlərə qaytarıldı",
+  "ninja_chip_label": "{m} ay (+{p}%)",
+  "tip_ninja_rates": "Ninja faizlərini tənzimlə (%)",
+  "ninja_rates_title": "Müddətə görə Ninja komissiyası (%)",
+  "ninja_rates_term": "{m} ay",
+  "ninja_rates_reset": "Standartlara qaytar",
+  "toast_ninja_rates_saved": "Ninja faizləri yadda saxlanıldı",
+  "toast_ninja_rates_reset": "Ninja faizləri sıfırlandı"
 }

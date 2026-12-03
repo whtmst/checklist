@@ -527,5 +527,12 @@
   "btn_mark_paid_off": "Кредит погашен",
   "btn_return_active_credit": "Вернуть в активные",
   "toast_credit_paid_off": "Кредит отмечен как погашенный и перенесён в архив",
-  "toast_credit_returned_active": "Кредит возвращён в активные"
+  "toast_credit_returned_active": "Кредит возвращён в активные",
+  "ninja_chip_label": "{m} мес (+{p}%)",
+  "tip_ninja_rates": "Настроить проценты Ninja",
+  "ninja_rates_title": "Комиссия Ninja по срокам (%)",
+  "ninja_rates_term": "{m} мес.",
+  "ninja_rates_reset": "Сбросить по умолчанию",
+  "toast_ninja_rates_saved": "Проценты Ninja сохранены",
+  "toast_ninja_rates_reset": "Проценты Ninja сброшены"
 }

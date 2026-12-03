@@ -582,6 +582,61 @@
     setTimeout(function () { inp.focus(); }, 40);
   }
 
+  var selectedNinjaTerm = null;
+  var ninjaRatesPanelOpen = false;
+
+  function getSelectedBundleBaseSum() {
+    var baseSum = 0;
+    Object.keys(bundlePickerSelected).forEach(function (id) {
+      if (!bundlePickerSelected[id]) return;
+      var found = WM.storage.findItemAcrossTabs(id);
+      if (found) baseSum += found.item.price;
+    });
+    return WM.utils.toNumber(baseSum);
+  }
+
+  function applyNinjaPreset(term) {
+    var m = parseInt(term, 10);
+    var rates = WM.storage.getNinjaRates();
+    if (rates[m] === undefined) return;
+    selectedNinjaTerm = m;
+    document.getElementById('bundleMonthsInput').value = m;
+
+    var baseSum = getSelectedBundleBaseSum();
+    if (baseSum > 0) {
+      var total = WM.utils.toNumber(baseSum * (1 + rates[m] / 100));
+      var monthly = WM.utils.toNumber(total / m);
+      document.getElementById('bundleTotalInput').value = total;
+      document.getElementById('bundleMonthlyInput').value = monthly;
+    }
+    renderNinjaPresetChips();
+    updateBundleCalcHints();
+  }
+
+  function renderNinjaPresetChips() {
+    var wrap = document.getElementById('bundleNinjaPresetsWrap');
+    var row = document.getElementById('bundleNinjaPresetsRow');
+    if (!wrap || !row) return;
+    var isNinja = document.getElementById('bundleTypeSelect').value === 'ninja';
+    wrap.classList.toggle('hidden', !isNinja);
+    if (!isNinja) return;
+
+    row.innerHTML = '';
+    var rates = WM.storage.getNinjaRates();
+    var currentMonths = parseInt(document.getElementById('bundleMonthsInput').value, 10) || 0;
+    (WM.CONFIG.NINJA_TERMS || [3, 6, 12, 18, 22]).forEach(function (term) {
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      var isActive = selectedNinjaTerm === term || (selectedNinjaTerm === null && currentMonths === term);
+      btn.className = 'ninja-chip' + (isActive ? ' active' : '');
+      btn.textContent = WM.i18n.t('ninja_chip_label', { m: term, p: String(rates[term]).replace('.', ',') });
+      btn.addEventListener('click', function () {
+        applyNinjaPreset(term);
+      });
+      row.appendChild(btn);
+    });
+  }
+
   // --- Подсказки и переключение полей в окне «Оформить в кредит» ---
   function syncBundleCreditTypeUI() {
     var type = document.getElementById('bundleTypeSelect').value;
@@ -589,6 +644,8 @@
     document.getElementById('bundleCustomTypeGroup').classList.toggle('hidden', type !== 'custom');
     document.getElementById('bundleInstallmentRows').classList.toggle('hidden', isGrace);
     document.getElementById('bundleGraceRows').classList.toggle('hidden', !isGrace);
+    if (type !== 'ninja') selectedNinjaTerm = null;
+    renderNinjaPresetChips();
     updateBundleCalcHints();
   }
 
@@ -897,7 +954,7 @@
         cb.checked = !!bundlePickerSelected[it.id];
         cb.addEventListener('change', function () {
           bundlePickerSelected[it.id] = cb.checked;
-          updateBundleCalcHints();
+          if (document.getElementById('bundleTypeSelect').value === 'ninja' && selectedNinjaTerm) { applyNinjaPreset(selectedNinjaTerm); } else { updateBundleCalcHints(); }
         });
 
         var txt = document.createElement('div');
@@ -1015,6 +1072,7 @@
     }
 
     currentEditingBundleId = bundle ? bundle.id : null;
+    selectedNinjaTerm = null;
     bundlePickerSelected = {};
     bundlePickerCollapsed = {};
     if (bundle) {
@@ -1176,6 +1234,23 @@
         if (WM.storage.toggleBuiltinCreditHidden(typeId)) {
           refreshUI();
         }
+      },
+      isNinjaRatesOpen: function () {
+        return ninjaRatesPanelOpen;
+      },
+      onToggleNinjaRatesPanel: function () {
+        ninjaRatesPanelOpen = !ninjaRatesPanelOpen;
+        WM.render.renderGeneralSettings(getGeneralSettingsHandlers());
+      },
+      onUpdateNinjaRate: function (term, val) {
+        if (WM.storage.setNinjaRate(term, val)) {
+          showToast(WM.i18n.t('toast_ninja_rates_saved'));
+        }
+      },
+      onResetNinjaRates: function () {
+        WM.storage.resetNinjaRates();
+        WM.render.renderGeneralSettings(getGeneralSettingsHandlers());
+        showToast(WM.i18n.t('toast_ninja_rates_reset'));
       },
       onRenameCustomCreditPref: function (ctId, currentName) {
         var next = prompt(WM.i18n.t('prompt_rename_ct'), currentName);
@@ -1803,7 +1878,7 @@
 
     document.getElementById('bundleTypeSelect').addEventListener('change', syncBundleCreditTypeUI);
     ['bundleTotalInput', 'bundleMonthsInput', 'bundleMonthlyInput', 'bundleStartDateInput', 'bundleDueDateInput', 'bundleGraceTotalInput'].forEach(function (id) {
-      document.getElementById(id).addEventListener('input', updateBundleCalcHints);
+      document.getElementById(id).addEventListener('input', function () { if (id === 'bundleMonthsInput' && document.getElementById('bundleTypeSelect').value === 'ninja') { selectedNinjaTerm = null; renderNinjaPresetChips(); } updateBundleCalcHints(); });
     });
 
     document.getElementById('itemTransferTabSelect').addEventListener('change', function (e) {

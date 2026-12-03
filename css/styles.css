@@ -3101,3 +3101,108 @@ a.badge-store-link:hover {
   background-color: rgba(217, 119, 6, 0.18);
   border-color: #b45309;
 }
+
+/* Чипы тарифов Ninja и настройка процентов (v24.9) */
+.ninja-presets-wrap {
+  margin-top: -2px;
+}
+
+.ninja-presets-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.ninja-chip {
+  appearance: none;
+  flex: 1 1 auto;
+  padding: 7px 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong);
+  background-color: var(--bg-elevated);
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  text-align: center;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: border-color 0.14s, background-color 0.14s, color 0.14s;
+}
+
+.ninja-chip:hover {
+  border-color: var(--accent);
+  color: var(--text-primary);
+}
+
+.ninja-chip.active {
+  background-color: var(--accent);
+  border-color: var(--accent);
+  color: #ffffff;
+}
+
+.icon-action--pct {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.icon-action.is-active {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.ninja-rates-panel {
+  margin-top: -2px;
+  margin-bottom: 4px;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
+  background-color: var(--bg-elevated);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ninja-rates-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.ninja-rates-title {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.ninja-rates-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.ninja-rate-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.ninja-rate-field label {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.ninja-rate-field .input {
+  padding: 6px 8px;
+  font-size: 13px;
+}
+
+@media (max-width: 640px) {
+  .ninja-rates-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

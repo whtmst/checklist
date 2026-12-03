@@ -29,6 +29,26 @@
     ];
   }
 
+  function createDefaultNinjaRates() {
+    var src = WM.CONFIG.DEFAULT_NINJA_RATES || { 3: 6, 6: 10, 12: 17, 18: 24, 22: 28 };
+    var out = {};
+    (WM.CONFIG.NINJA_TERMS || [3, 6, 12, 18, 22]).forEach(function (m) {
+      out[m] = src[m];
+    });
+    return out;
+  }
+
+  function sanitizeNinjaRates(raw) {
+    var def = createDefaultNinjaRates();
+    var r = (raw && typeof raw === 'object') ? raw : {};
+    var out = {};
+    (WM.CONFIG.NINJA_TERMS || [3, 6, 12, 18, 22]).forEach(function (m) {
+      var val = parseFloat(r[m]);
+      out[m] = (isFinite(val) && val >= 0 && val <= 500) ? (Math.round(val * 100) / 100) : def[m];
+    });
+    return out;
+  }
+
   function createDefaultPrefs() {
     return {
       currency: WM.CONFIG.CURRENCY || '₼',
@@ -36,7 +56,8 @@
       backupReminderDays: 14,
       stores: createDefaultStores(),
       hiddenCreditTypes: [],
-      customCreditTypes: []
+      customCreditTypes: [],
+      ninjaRates: createDefaultNinjaRates()
     };
   }
 
@@ -147,7 +168,8 @@
       backupReminderDays: remDays,
       stores: stores,
       hiddenCreditTypes: hiddenCreditTypes,
-      customCreditTypes: customCreditTypes
+      customCreditTypes: customCreditTypes,
+      ninjaRates: sanitizeNinjaRates(p.ninjaRates)
     };
   }
 
@@ -1075,6 +1097,30 @@
         builtins: builtins,
         customs: Array.isArray(p.customCreditTypes) ? p.customCreditTypes.slice() : []
       };
+    },
+
+    getNinjaRates: function () {
+      var p = state.prefs || createDefaultPrefs();
+      return sanitizeNinjaRates(p.ninjaRates);
+    },
+
+    setNinjaRate: function (term, pct) {
+      var m = parseInt(term, 10);
+      if ((WM.CONFIG.NINJA_TERMS || [3, 6, 12, 18, 22]).indexOf(m) === -1) return false;
+      var val = parseFloat(pct);
+      if (!isFinite(val) || val < 0 || val > 500) return false;
+      if (!state.prefs) state.prefs = createDefaultPrefs();
+      state.prefs.ninjaRates = sanitizeNinjaRates(state.prefs.ninjaRates);
+      state.prefs.ninjaRates[m] = Math.round(val * 100) / 100;
+      persist(true, false);
+      return true;
+    },
+
+    resetNinjaRates: function () {
+      if (!state.prefs) state.prefs = createDefaultPrefs();
+      state.prefs.ninjaRates = createDefaultNinjaRates();
+      persist(true, false);
+      return true;
     },
 
     toggleBuiltinCreditHidden: function (typeId) {

@@ -59,6 +59,9 @@
       { id: 'custom', label: 'Custom', badge: 'Credit' }
     ],
 
+    NINJA_TERMS: [3, 6, 12, 18, 22],
+    DEFAULT_NINJA_RATES: { 3: 6, 6: 10, 12: 17, 18: 24, 22: 28 },
+
     REPO_URL: 'https://github.com/whtmst/checklist',
     DISCUSSIONS_URL: 'https://github.com/whtmst/checklist/discussions',
     ISSUES_URL: 'https://github.com/whtmst/checklist/issues',
