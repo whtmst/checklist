@@ -4,11 +4,15 @@ This software is source-available, not open source. Intellectual property is pro
 
 Permission is granted to view, study, and run this software for personal, non-commercial purposes only. Redistribution of the original, unmodified software package is permitted solely for personal use, provided that this license and all copyright notices remain intact.
 
+You may modify the software solely for your own personal, non-commercial use. Publishing, distributing, or sharing modified versions is prohibited, except for contributions submitted to the original repository.
+
+The restrictions below apply except as expressly permitted above.
+
 You may NOT:
 - Use this software or any part of it for commercial purposes.
 - Host, deploy, or distribute this software as a service or as part of a commercial package.
 - Redistribute modified versions of this software.
-- Create derivative works based on the unique logic, architecture, or code of this software.
+- Distribute derivative works based on the unique logic, architecture, or code of this software.
 - Use the software's proprietary implementation logic to build or operate a competing product.
 
 Contributions are accepted at the sole discretion of the author and, if submitted, are licensed exclusively and irrevocably to the author.
@@ -23,11 +27,15 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 
 Разрешается просмотр, изучение и запуск данного ПО исключительно в личных, некоммерческих целях. Распространение оригинального, неизмененного программного пакета допускается исключительно для личного использования, при условии сохранения данной лицензии и всех уведомлений об авторских правах.
 
+Вы можете изменять ПО исключительно для личного некоммерческого использования. Публиковать, распространять или передавать изменённые версии запрещено, кроме вкладов (contributions), отправленных в оригинальный репозиторий.
+
+Ограничения ниже действуют, кроме случаев, прямо разрешённых выше.
+
 Вам ЗАПРЕЩЕНО:
 - Использовать данное ПО или любую его часть в коммерческих целях.
 - Хостить, развертывать или распространять данное ПО как сервис или часть коммерческого пакета.
 - Распространять измененные (модифицированные) версии данного ПО.
-- Создавать производные работы на основе уникальной логики, архитектуры или кода данного ПО.
+- Распространять производные работы на основе уникальной логики, архитектуры или кода данного ПО.
 - Использовать проприетарную логику реализации данного ПО для создания или управления конкурирующими продуктами.
 
 Любые вклады (contributions) принимаются на исключительное усмотрение автора и, в случае принятия, переходят в полную и безотзывную собственность автора.
