@@ -7,5 +7,5 @@
 - **Банк / Bank:** Leobank (Azerbaijan)
 - **Валюта / Currency:** AZN
 
-RU: Лучший вариант — напрямую автору.
-EN: The best option — straight to the author.
+RU: Лучший вариант - напрямую автору.
+EN: The best option - straight to the author.

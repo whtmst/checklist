@@ -163,7 +163,7 @@
         <h2>3. Hesablamaların məlumat xarakteri</h2>
         <p>Kredit, taksit və kart limiti üzrə göstəricilər yalnız şəxsi planlama üçündür və bank və ya maliyyə məsləhəti sayılmır.</p>
         <h2>4. Açıq kod və könüllü dəstək</h2>
-        <p>Mənbə kodu <a href="https://github.com/whtmst/checklist" target="_blank" rel="noopener noreferrer">GitHub</a>-da açıqdır. Müəllifə edilən bütün dəstək ödənişləri tamamilə könüllüdür.</p>
+        <p>Mənbə kodu <a href="https://github.com/whtmst/checklist" target="_blank" rel="noopener noreferrer">GitHub</a> ünvanında açıqdır. Tətbiqdən sərbəst istifadə edə və ya fork yarada bilərsiniz. Müəllifə edilən bütün dəstək ödənişləri tamamilə könüllüdür.</p>
       </article>
 
     </div>
@@ -185,13 +185,6 @@
       var lang = 'en';
       try {
         var savedLang = localStorage.getItem('wm_checklist_lang_v1');
-        if (!savedLang) {
-          var rawState = localStorage.getItem('wm_checklist_state_v1');
-          if (rawState) {
-            var parsed = JSON.parse(rawState);
-            if (parsed && parsed.prefs && parsed.prefs.lang) savedLang = parsed.prefs.lang;
-          }
-        }
         if (savedLang && supported.indexOf(savedLang) !== -1) lang = savedLang;
         else {
           var nav = String(navigator.language || '').toLowerCase();

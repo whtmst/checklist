@@ -1,5 +1,5 @@
 /* ==========================================================================
-   WM_CHECKLIST — КОНФИГУРАЦИЯ, СПРАВОЧНИКИ И УТИЛИТЫ РАСЧЁТА
+   WM_CHECKLIST - КОНФИГУРАЦИЯ, СПРАВОЧНИКИ И УТИЛИТЫ РАСЧЁТА
    ========================================================================== */
 (function (global) {
   'use strict';
@@ -11,7 +11,7 @@
     SETTINGS_KEY: 'wm_checklist_settings_v1',
     THEME_KEY: 'wm_checklist_theme_v1',
     GIST_FILENAME: 'wm-checklist-data.json',
-    GIST_DESCRIPTION: 'WM_CHECKLIST — personal checklist (auto-sync)',
+    GIST_DESCRIPTION: 'WM_CHECKLIST - personal checklist (auto-sync)',
     GITLAB_SNIPPET_TITLE: 'WM_CHECKLIST Data',
     DROPBOX_APP_KEY: '5vk7g16mrabeyu7',
     DROPBOX_DATA_PATH: '/wm-checklist-data.json',
@@ -151,7 +151,9 @@
       if (!isoString) return '';
       try {
         var d = new Date(isoString);
-        return d.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+        var lang = (WM.i18n && WM.i18n.getLang) ? WM.i18n.getLang() : 'en';
+        var locale = { ru: 'ru-RU', en: 'en-US', az: 'az-AZ' }[lang] || 'en-US';
+        return d.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit', hour12: false });
       } catch (e) {
         return '';
       }

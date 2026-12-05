@@ -1,5 +1,5 @@
 /* ==========================================================================
-   WM_CHECKLIST — МУЛЬТИОБЛАЧНАЯ СИНХРОНИЗАЦИЯ
+   WM_CHECKLIST - МУЛЬТИОБЛАЧНАЯ СИНХРОНИЗАЦИЯ
    Провайдеры: Local | GitHub Secret Gist | GitLab Private Snippets | Dropbox PKCE
    ========================================================================== */
 (function (global) {
@@ -17,13 +17,13 @@
     provider: 'local',
     autoSync: true,
     lastSyncAt: '',
-    /* GitHub Secret Gist */
+    /* GitHub Secret Gist: секретный gist */
     token: '',
     gistId: '',
-    /* GitLab Private Snippets */
+    /* GitLab Private Snippets: приватные сниппеты */
     gitlabToken: '',
     gitlabSnippetId: '',
-    /* Dropbox App Folder (OAuth 2.0 PKCE + refresh_token) */
+    /* Dropbox App Folder (OAuth 2.0 PKCE + refresh_token): папка приложения */
     dropboxAppKey: '',
     dropboxAccessToken: '',
     dropboxRefreshToken: '',
@@ -136,7 +136,7 @@
     return 'LOCAL';
   }
 
-  /* ===================== GITHUB SECRET GIST ===================== */
+  /* ===================== GITHUB SECRET GIST: синхронизация ===================== */
   function buildGitHubHeaders(extra) {
     var h = {
       'Accept': 'application/vnd.github+json',
@@ -242,7 +242,7 @@
     return data;
   }
 
-  /* ===================== GITLAB PRIVATE SNIPPETS (50 MB) ===================== */
+  /* ===================== GITLAB PRIVATE SNIPPETS: до 50 МБ ===================== */
   function buildGitLabHeaders() {
     return {
       'PRIVATE-TOKEN': settings.gitlabToken,
@@ -355,7 +355,7 @@
     return data;
   }
 
-  /* ===================== DROPBOX APP FOLDER (OAuth 2.0 PKCE + REFRESH) ===================== */
+  /* ===================== DROPBOX APP FOLDER: OAuth 2.0 PKCE + REFRESH ===================== */
   function base64UrlEncode(bytes) {
     var str = '';
     for (var i = 0; i < bytes.length; i++) {

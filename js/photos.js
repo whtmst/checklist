@@ -1,5 +1,5 @@
 /* ==========================================================================
-   WM_CHECKLIST — КЛИЕНТСКАЯ ОБРАБОТКА, ОБЕЗВРЕЖИВАНИЕ И ЗАГРУЗКА ФОТО (WebP)
+   WM_CHECKLIST - КЛИЕНТСКАЯ ОБРАБОТКА, ОБЕЗВРЕЖИВАНИЕ И ЗАГРУЗКА ФОТО (WebP)
    ========================================================================== */
 (function (global) {
   'use strict';
@@ -218,7 +218,7 @@
     return WM.sync.deleteDropboxPath(dbxPath).catch(function () {});
   }
 
-  /* Умное удаление: если в папке /photos/<id> больше не остаётся фото — удаляем всю папку целиком */
+  /* Умное удаление: если в папке /photos/<id> больше не остаётся фото - удаляем всю папку целиком */
   function deletePhotosAndEmptyFolders(removedRefs, remainingRefs) {
     var removed = (Array.isArray(removedRefs) ? removedRefs : []).filter(isDropboxPhoto);
     if (removed.length === 0) return Promise.resolve();

@@ -1,5 +1,5 @@
 /* ==========================================================================
-   WM_CHECKLIST — ОСНОВНЫЕ СТИЛИ (АДАПТИВНЫЕ ДЛЯ МОБИЛКИ И ПК)
+   WM_CHECKLIST - ОСНОВНЫЕ СТИЛИ (АДАПТИВНЫЕ ДЛЯ МОБИЛКИ И ПК)
    ========================================================================== */
 
 *,
@@ -1399,7 +1399,7 @@ a.badge-store-link:hover {
   margin-left: auto;
 }
 
-/* Toast */
+/* Всплывающее уведомление */
 .toast {
   position: fixed;
   bottom: 20px;
@@ -2427,7 +2427,7 @@ a.badge-store-link:hover {
   gap: 4px;
   padding: 3px;
   border-radius: var(--radius-sm);
-  background: var(--bg-base);
+  background: var(--bg-input);
   border: 1px solid var(--border-subtle);
 }
 
@@ -2806,7 +2806,7 @@ a.badge-store-link:hover {
 }
 
 /* ==========================================================================
-   V24 — МУЛЬТИОБЛАЧНЫЙ ВЫБОР ПРОВАЙДЕРА, ?-ГАЙДЫ И ЗАГРУЗКА WEBP-ФОТО
+   V24 - МУЛЬТИОБЛАЧНЫЙ ВЫБОР ПРОВАЙДЕРА, ?-ГАЙДЫ И ЗАГРУЗКА WEBP-ФОТО
    ========================================================================== */
 .provider-grid {
   display: grid;
@@ -2930,7 +2930,7 @@ a.badge-store-link:hover {
 }
 
 .dropbox-account-status.connected {
-  color: var(--status-ok);
+  color: var(--ok);
 }
 
 .dropbox-account-actions {

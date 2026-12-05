@@ -1,5 +1,5 @@
 /* ==========================================================================
-   WM_CHECKLIST — КОНТРОЛЛЕР ПРИЛОЖЕНИЯ, МОДАЛКИ, ПАНЕЛЬ КРЕДИТОВ И АВТО-ПУЛЛ
+   WM_CHECKLIST - КОНТРОЛЛЕР ПРИЛОЖЕНИЯ, МОДАЛКИ, ПАНЕЛЬ КРЕДИТОВ И АВТО-ПУЛЛ
    ========================================================================== */
 (function (global) {
   'use strict';
@@ -840,7 +840,7 @@
     customInput.value = '';
     customGroup.classList.toggle('hidden', storeSelect.value !== WM.CONFIG.CUSTOM_STORE_VALUE);
 
-    // Если открываем «Новая позиция» и есть незавершённый черновик — восстанавливаем его!
+    // Если открываем «Новая позиция» и есть незавершённый черновик - восстанавливаем его!
     if (!item && newItemDraft) {
       document.getElementById('itemTitleInput').value = newItemDraft.title || '';
       if (newItemDraft.categoryId && tab.categories.some(function (c) { return c.id === newItemDraft.categoryId; })) {
@@ -1189,7 +1189,7 @@
 
       var lastBackup = Number(localStorage.getItem(LAST_BACKUP_KEY) || 0);
       if (!lastBackup) {
-        // Первый запуск с настройкой — фиксируем точку отсчёта, чтобы не беспокоить в первый же день
+        // Первый запуск с настройкой - фиксируем точку отсчёта, чтобы не беспокоить в первый же день
         localStorage.setItem(LAST_BACKUP_KEY, String(now));
         return;
       }

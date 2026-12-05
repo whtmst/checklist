@@ -1,5 +1,5 @@
 {
-  "name": "WM_CHECKLIST — Personal Checklist & Purchase Tracker",
+  "name": "WM_CHECKLIST - Personal Checklist & Purchase Tracker",
   "short_name": "WM_CHECKLIST",
   "description": "Offline-first checklist, purchase tracker, and credit manager (PWA) with GitHub Gist, GitLab Snippets, and Dropbox sync.",
   "start_url": "./",

@@ -1,5 +1,5 @@
 /* ==========================================================================
-   WM_CHECKLIST — ХРАНИЛИЩЕ, ЕДИНЫЙ РЕЕСТР КРЕДИТОВ И ОФЛАЙН-АВТОСЛИЯНИЕ (v4)
+   WM_CHECKLIST - ХРАНИЛИЩЕ, ЕДИНЫЙ РЕЕСТР КРЕДИТОВ И ОФЛАЙН-АВТОСЛИЯНИЕ (v4)
    ========================================================================== */
 (function (global) {
   'use strict';
@@ -52,7 +52,6 @@
   function createDefaultPrefs() {
     return {
       currency: WM.CONFIG.CURRENCY || '₼',
-      lang: (WM.i18n && WM.i18n.getLang) ? WM.i18n.getLang() : 'en',
       backupReminderDays: 14,
       stores: createDefaultStores(),
       hiddenCreditTypes: [],
@@ -157,14 +156,11 @@
       });
     }
 
-    var allowedLangs = ['ru', 'en', 'az'];
-    var lang = allowedLangs.indexOf(p.lang) !== -1 ? p.lang : def.lang;
     var allowedDays = [0, 7, 14, 30];
     var remDays = allowedDays.indexOf(Number(p.backupReminderDays)) !== -1 ? Number(p.backupReminderDays) : 14;
 
     return {
       currency: currency,
-      lang: lang,
       backupReminderDays: remDays,
       stores: stores,
       hiddenCreditTypes: hiddenCreditTypes,
@@ -427,7 +423,7 @@
       }
     });
 
-    // 2. Собираем глобальную карту позиций (если карточку перенесли в другую вкладку — побеждает самая свежая версия!)
+    // 2. Собираем глобальную карту позиций (если карточку перенесли в другую вкладку - побеждает самая свежая версия!)
     var locItemsById = {};
     var remItemsById = {};
     loc.tabs.forEach(function (t) {
@@ -962,20 +958,6 @@
       if (!clean) return false;
       if (!state.prefs) state.prefs = createDefaultPrefs();
       state.prefs.currency = clean;
-      state.metaUpdatedAt = nowIso();
-      persist(false, false);
-      return true;
-    },
-
-    getLang: function () {
-      var p = state.prefs || createDefaultPrefs();
-      return p.lang || 'en';
-    },
-
-    setLang: function (lang) {
-      if (['ru', 'en', 'az'].indexOf(lang) === -1) return false;
-      if (!state.prefs) state.prefs = createDefaultPrefs();
-      state.prefs.lang = lang;
       state.metaUpdatedAt = nowIso();
       persist(false, false);
       return true;

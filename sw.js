@@ -1,7 +1,7 @@
 /* ==========================================================================
-   WM_CHECKLIST — SERVICE WORKER (PWA ОФЛАЙН-РЕЖИМ)
+   WM_CHECKLIST - SERVICE WORKER (PWA ОФЛАЙН-РЕЖИМ)
    ========================================================================== */
-const CACHE_NAME = 'wm-checklist-v24-9';
+const CACHE_NAME = 'wm-checklist-v24-10';
 const APP_SHELL = [
   './',
   './index.html',
@@ -51,7 +51,7 @@ self.addEventListener('fetch', (event) => {
   // Никогда не кэшируем запросы к GitHub API и сторонним доменам
   if (url.origin !== self.location.origin) return;
 
-  // Network-First с откатом в кэш: онлайн всегда свежая версия, офлайн — из кэша
+  // Network-First с откатом в кэш: онлайн всегда свежая версия, офлайн - из кэша
   event.respondWith(
     fetch(req)
       .then((res) => {
