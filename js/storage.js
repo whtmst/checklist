@@ -997,6 +997,7 @@
 
   var state = createDefaultState();
   var onChangeListeners = [];
+  var lastNonAllTabId = '';
   var lastRestoreParents = { category: '', tab: '' };
 
   function markDeleted(id) {
@@ -1409,6 +1410,19 @@
     bundle.updatedAt = nowIso();
     item.bundleId = bundle.id;
     return true;
+  }
+
+  var LAST_TAB_KEY = 'wm_checklist_last_tab_v1';
+
+  function rememberLastTab(tabId) {
+    lastNonAllTabId = tabId;
+    try { localStorage.setItem(LAST_TAB_KEY, tabId); } catch (e) {}
+  }
+
+  function loadLastTab() {
+    if (lastNonAllTabId) return lastNonAllTabId;
+    try { lastNonAllTabId = localStorage.getItem(LAST_TAB_KEY) || ''; } catch (e) { lastNonAllTabId = ''; }
+    return lastNonAllTabId;
   }
 
   function load() {
@@ -2090,8 +2104,21 @@
     setActiveTab: function (tabId) {
       if (tabId === WM.CONFIG.ALL_TAB_ID || state.tabs.some(function (t) { return t.id === tabId; })) {
         state.activeTabId = tabId;
+        if (tabId !== WM.CONFIG.ALL_TAB_ID) rememberLastTab(tabId);
         persist(true, true);
       }
+    },
+
+    /* Последняя обычная вкладка: нужна для запуска из share, когда открыт режим «Все» */
+    getLastNonAllTabId: function () {
+      var saved = loadLastTab();
+      if (saved && state.tabs.some(function (t) { return t.id === saved; })) {
+        return saved;
+      }
+      if (state.activeTabId !== WM.CONFIG.ALL_TAB_ID && state.tabs.some(function (t) { return t.id === state.activeTabId; })) {
+        return state.activeTabId;
+      }
+      return state.tabs[0] ? state.tabs[0].id : '';
     },
 
     addTab: function (name) {

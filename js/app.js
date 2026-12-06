@@ -994,7 +994,7 @@
     storeSelect.appendChild(customOpt);
   }
 
-  function openItemModal(itemId, presetCategoryId) {
+  function openItemModal(itemId, presetCategoryId, prefill) {
     var found = itemId ? WM.storage.findItemAcrossTabs(itemId) : null;
     var tab = found ? found.tab : WM.storage.getActiveTab();
     var item = found ? found.item : null;
@@ -1040,6 +1040,14 @@
     var isNewCatSelected = document.getElementById('itemCategorySelect').value === '__new_category__';
     document.getElementById('newCategoryGroup').classList.toggle('hidden', !isNewCatSelected);
     document.getElementById('itemNewCategoryInput').value = '';
+
+    // Данные из share target заполняем до снимка формы, чтобы она не считалась «грязной»
+    if (!item && prefill) {
+      if (prefill.link) document.getElementById('itemLinkInput').value = prefill.link;
+      if (prefill.title && !document.getElementById('itemTitleInput').value) {
+        document.getElementById('itemTitleInput').value = prefill.title;
+      }
+    }
 
     setupItemTransferUI(item, tab);
     document.getElementById('deleteItemBtn').classList.toggle('hidden', !item);
@@ -2983,6 +2991,71 @@
     });
   }
 
+  /* Быстрые действия PWA и share target: ?action=new-item|search, ?url=, ?text=, ?title= */
+  /* Хвостовая пунктуация и лишние закрывающие скобки в ссылке из текста */
+  function trimSharedUrl(raw) {
+    var url = String(raw || '').trim();
+    var pairs = { ')': '(', ']': '[', '}': '{' };
+    var count = function (s, ch) { return s.split(ch).length - 1; };
+    var changed = true;
+    while (url && changed) {
+      changed = false;
+      var last = url.charAt(url.length - 1);
+      if (/[.,;!?'"<>]/.test(last)) {
+        url = url.slice(0, -1);
+        changed = true;
+      } else if (pairs[last] && count(url, last) > count(url, pairs[last])) {
+        url = url.slice(0, -1);
+        changed = true;
+      }
+    }
+    return url;
+  }
+
+  function handleLaunchActions() {
+    var params;
+    try {
+      params = new URLSearchParams(location.search);
+    } catch (e) {
+      return false;
+    }
+
+    var action = params.get('action');
+    var sharedTitle = (params.get('title') || '').trim();
+    var sharedText = params.get('text') || '';
+    var sharedLink = WM.utils.sanitizeUrl(params.get('url') || '');
+    if (!sharedLink && sharedText) {
+      var match = sharedText.match(/https?:\/\/[^\s]+/i);
+      if (match) sharedLink = WM.utils.sanitizeUrl(trimSharedUrl(match[0]));
+    }
+    var hasShareParams = params.has('url') || params.has('text') || params.has('title');
+
+    var handled = false;
+    if (action === 'search') {
+      openGlobalSearch();
+      handled = true;
+    } else if (action === 'new-item' || sharedLink) {
+      // Форма новой позиции привязана к конкретной вкладке: из режима «Все» возвращаемся в последнюю обычную
+      if (WM.storage.isAllTabActive()) {
+        var targetTabId = WM.storage.getLastNonAllTabId();
+        if (targetTabId) {
+          WM.storage.setActiveTab(targetTabId);
+          refreshUI();
+        }
+      }
+      openItemModal(null, null, { link: sharedLink, title: sharedTitle });
+      handled = true;
+    }
+
+    // Параметры запуска обработаны или были share-параметры - убираем их из адресной строки
+    if (handled || hasShareParams) {
+      try {
+        history.replaceState({}, document.title, location.pathname + location.hash);
+      } catch (e) {}
+    }
+    return handled;
+  }
+
   async function init() {
     initTheme();
     WM.storage.load();
@@ -3009,6 +3082,7 @@
     bindEvents();
     initTabsHorizontalScroll();
     refreshUI();
+    var launchHandled = handleLaunchActions();
 
     if (oauthRes && oauthRes.handled) {
       if (oauthRes.connected) {
@@ -3021,7 +3095,7 @@
 
     // Показываем онбординг-тур 1 раз новым пользователям на пустой базе
     try {
-      if (WM.storage.getTotalItemsCount() === 0 && !localStorage.getItem(TOUR_DONE_KEY)) {
+      if (!launchHandled && WM.storage.getTotalItemsCount() === 0 && !localStorage.getItem(TOUR_DONE_KEY)) {
         setTimeout(openOnboardingTour, 350);
       }
     } catch (e) {}
