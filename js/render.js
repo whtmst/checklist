@@ -162,7 +162,9 @@
 
   function createMetricSpan(label, value) {
     var span = el('span');
-    span.appendChild(document.createTextNode(label));
+    var text = String(label);
+    if (!/[:：]\s*$/.test(text)) text += ': ';
+    span.appendChild(document.createTextNode(text));
     span.appendChild(el('strong', '', value));
     return span;
   }
