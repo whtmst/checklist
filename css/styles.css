@@ -3244,16 +3244,15 @@ a.badge-store-link:hover {
 .archive-filter-row {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 8px;
   flex-wrap: wrap;
 }
 
-.archive-filter-row .form-label {
-  margin: 0;
-}
-
-.archive-tab-select {
-  min-width: 150px;
+.archive-tabs-bar {
+  display: flex;
+  align-items: center;
+  min-width: 0;
 }
 
 .archive-totals {
@@ -3365,10 +3364,6 @@ a.badge-store-link:hover {
 
   .archive-row .pref-row-actions {
     justify-content: flex-end;
-  }
-
-  .archive-tab-select {
-    flex: 1 1 100%;
   }
 }
 

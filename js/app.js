@@ -520,26 +520,26 @@
     };
   }
 
-  function updateTabsScrollArrows() {
-    var list = document.getElementById('tabsList');
-    var leftBtn = document.getElementById('tabsScrollLeftBtn');
-    var rightBtn = document.getElementById('tabsScrollRightBtn');
-    if (!list || !leftBtn || !rightBtn) return;
-    var maxScroll = list.scrollWidth - list.clientWidth;
-    if (maxScroll <= 4) {
-      leftBtn.classList.add('hidden');
-      rightBtn.classList.add('hidden');
-      return;
-    }
-    leftBtn.classList.toggle('hidden', list.scrollLeft <= 2);
-    rightBtn.classList.toggle('hidden', list.scrollLeft >= maxScroll - 2);
-  }
+  var updateTabsScrollArrows = function () {};
+  var updateArchiveTabsArrows = function () {};
 
-  function initTabsHorizontalScroll() {
-    var list = document.getElementById('tabsList');
-    var leftBtn = document.getElementById('tabsScrollLeftBtn');
-    var rightBtn = document.getElementById('tabsScrollRightBtn');
-    if (!list) return;
+  function createHorizontalScroller(listId, leftId, rightId) {
+    var list = document.getElementById(listId);
+    var leftBtn = document.getElementById(leftId);
+    var rightBtn = document.getElementById(rightId);
+    if (!list) return function () {};
+
+    function update() {
+      if (!leftBtn || !rightBtn) return;
+      var maxScroll = list.scrollWidth - list.clientWidth;
+      if (maxScroll <= 4) {
+        leftBtn.classList.add('hidden');
+        rightBtn.classList.add('hidden');
+        return;
+      }
+      leftBtn.classList.toggle('hidden', list.scrollLeft <= 2);
+      rightBtn.classList.toggle('hidden', list.scrollLeft >= maxScroll - 2);
+    }
 
     if (leftBtn) {
       leftBtn.addEventListener('click', function () {
@@ -552,8 +552,8 @@
       });
     }
 
-    list.addEventListener('scroll', updateTabsScrollArrows, { passive: true });
-    window.addEventListener('resize', updateTabsScrollArrows);
+    list.addEventListener('scroll', update, { passive: true });
+    window.addEventListener('resize', update);
 
     // Прокрутка колёсиком мыши по горизонтали
     list.addEventListener('wheel', function (e) {
@@ -602,6 +602,13 @@
         e.stopPropagation();
       }
     }, true);
+
+    return update;
+  }
+
+  function initTabsHorizontalScroll() {
+    updateTabsScrollArrows = createHorizontalScroller('tabsList', 'tabsScrollLeftBtn', 'tabsScrollRightBtn');
+    updateArchiveTabsArrows = createHorizontalScroller('archiveTabsList', 'archiveTabsScrollLeftBtn', 'archiveTabsScrollRightBtn');
   }
 
   function refreshUI() {
@@ -1199,6 +1206,7 @@
 
   function refreshArchiveModal() {
     WM.render.renderArchiveModal(WM.storage.getState(), getArchiveView());
+    setTimeout(updateArchiveTabsArrows, 0);
   }
 
   function openArchiveModal() {
@@ -1206,6 +1214,7 @@
     archiveInCreditOnly = false;
     refreshArchiveModal();
     openModal('archiveModal');
+    setTimeout(updateArchiveTabsArrows, 0);
   }
 
   function restoreArchivedItem(itemId) {
@@ -1755,8 +1764,10 @@
     });
 
     document.getElementById('archiveBtn').addEventListener('click', openArchiveModal);
-    document.getElementById('archiveTabFilter').addEventListener('change', function (e) {
-      archiveTabFilter = e.target.value;
+    document.getElementById('archiveTabsList').addEventListener('click', function (e) {
+      var chip = e.target.closest('[data-archive-tab]');
+      if (!chip) return;
+      archiveTabFilter = chip.getAttribute('data-archive-tab');
       refreshArchiveModal();
     });
     document.getElementById('archiveInCreditFilter').addEventListener('click', function () {

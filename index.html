@@ -343,12 +343,15 @@
         <button type="button" class="modal-close" data-close-modal="archiveModal" aria-label="Close">✕</button>
       </div>
       <div class="modal-form">
-        <div class="credits-toolbar">
-          <div class="archive-filter-row">
-            <label class="form-label" for="archiveTabFilter" data-i18n="archive_filter_tab">Tab</label>
-            <select class="select archive-tab-select" id="archiveTabFilter"></select>
-            <button type="button" class="tab-chip" id="archiveInCreditFilter" data-i18n="archive_in_credit">In credit</button>
+        <div class="archive-tabs-bar">
+          <div class="tabs-scroll-wrap">
+            <button type="button" class="tabs-scroll-btn tabs-scroll-prev hidden" id="archiveTabsScrollLeftBtn" aria-label="Scroll tabs left">‹</button>
+            <div class="tabs-list archive-tabs-list" id="archiveTabsList"></div>
+            <button type="button" class="tabs-scroll-btn tabs-scroll-next hidden" id="archiveTabsScrollRightBtn" aria-label="Scroll tabs right">›</button>
           </div>
+        </div>
+        <div class="archive-filter-row">
+          <button type="button" class="tab-chip" id="archiveInCreditFilter" data-i18n="archive_in_credit">In credit</button>
           <button type="button" class="btn btn-secondary btn-sm" id="archiveAllCheckedBtn"></button>
         </div>
         <div class="archive-totals" id="archiveTotals"></div>

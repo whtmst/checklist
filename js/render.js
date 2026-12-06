@@ -1394,22 +1394,6 @@
     var inCreditOnly = !!(view && view.inCredit);
     var tr = WM.i18n.t;
 
-    var tabSelect = document.getElementById('archiveTabFilter');
-    if (tabSelect) {
-      tabSelect.innerHTML = '';
-      var allOpt = document.createElement('option');
-      allOpt.value = '__all__';
-      allOpt.textContent = tr('credits_filter_all');
-      tabSelect.appendChild(allOpt);
-      state.tabs.forEach(function (t) {
-        var opt = document.createElement('option');
-        opt.value = t.id;
-        opt.textContent = t.name;
-        tabSelect.appendChild(opt);
-      });
-      tabSelect.value = tabId;
-    }
-
     var creditChip = document.getElementById('archiveInCreditFilter');
     if (creditChip) {
       creditChip.textContent = tr('archive_in_credit');
@@ -1418,12 +1402,21 @@
 
     var checkedActive = 0;
     var entries = [];
+    var archivedCount = 0;
+    var archivedCash = 0;
+    var archivedInCredit = 0;
+    var archivedByTab = {};
     state.tabs.forEach(function (tab) {
       var inTab = tabId === '__all__' || tab.id === tabId;
       tab.items.forEach(function (it) {
         if (it.archived) {
+          archivedCount++;
+          archivedByTab[tab.id] = (archivedByTab[tab.id] || 0) + 1;
+          var inCredit = !!WM.storage.getBundleForItem(it.id);
+          if (inCredit) archivedInCredit++;
+          else archivedCash += it.price;
           if (!inTab) return;
-          if (inCreditOnly && !WM.storage.getBundleForItem(it.id)) return;
+          if (inCreditOnly && !inCredit) return;
           entries.push({ tab: tab, item: it });
         } else if (it.checked && inTab) {
           if (inCreditOnly && !WM.storage.getBundleForItem(it.id)) return;
@@ -1432,20 +1425,26 @@
       });
     });
 
+    var tabsList = document.getElementById('archiveTabsList');
+    if (tabsList) {
+      tabsList.innerHTML = '';
+      var appendChip = function (id, name, count) {
+        var chip = el('button', 'tab-chip' + (tabId === id ? ' active' : ''));
+        chip.type = 'button';
+        chip.setAttribute('data-archive-tab', id);
+        chip.appendChild(el('span', '', name));
+        chip.appendChild(el('span', 'tab-chip-count', String(count)));
+        tabsList.appendChild(chip);
+      };
+      appendChip('__all__', tr('credits_filter_all'), archivedCount);
+      state.tabs.forEach(function (t) {
+        appendChip(t.id, t.name, archivedByTab[t.id] || 0);
+      });
+    }
+
     var counter = document.getElementById('archiveCounter');
     if (counter) counter.textContent = tr('mgr_count_items', { n: entries.length });
 
-    var archivedCount = 0;
-    var archivedCash = 0;
-    var archivedInCredit = 0;
-    state.tabs.forEach(function (tab) {
-      tab.items.forEach(function (it) {
-        if (!it.archived) return;
-        archivedCount++;
-        if (WM.storage.getBundleForItem(it.id)) archivedInCredit++;
-        else archivedCash += it.price;
-      });
-    });
     var totals = document.getElementById('archiveTotals');
     if (totals) {
       totals.textContent = tr('archive_totals', {
