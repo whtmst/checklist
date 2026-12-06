@@ -1657,7 +1657,7 @@
         if (!counts[kind]) return;
         countParts.push(counts[kind] + ' ' + pluralForm(tr('trash_counter_' + kind), counts[kind]));
       });
-      counter.textContent = countParts.length ? '- ' + countParts.join(' · ') : '';
+      counter.textContent = countParts.length ? countParts.join(' · ') : '0';
     }
 
     var retention = document.getElementById('trashRetentionNote');

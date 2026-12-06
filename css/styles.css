@@ -1298,6 +1298,14 @@ a.badge-store-link:hover {
   background: var(--accent-soft);
   padding: 2px 8px;
   border-radius: var(--radius-sm);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+#trashCountLabel,
+#openTrashBtn {
+  min-height: 38px;
 }
 
 /* Выбор товаров для общего кредита */
@@ -1442,12 +1450,16 @@ a.badge-store-link:hover {
   background: none;
   border: none;
   padding: 0;
+  margin-left: 8px;
   color: var(--accent);
   font: inherit;
   font-weight: 700;
   cursor: pointer;
   text-decoration: underline;
   white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
 }
 
 /* ==========================================================================

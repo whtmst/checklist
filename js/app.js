@@ -328,7 +328,23 @@
       var actionBtn = document.createElement('button');
       actionBtn.type = 'button';
       actionBtn.className = 'toast-action';
-      actionBtn.textContent = actionLabel;
+      var undoIcon = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      undoIcon.setAttribute('class', 'ico');
+      undoIcon.setAttribute('viewBox', '0 0 24 24');
+      undoIcon.setAttribute('fill', 'none');
+      undoIcon.setAttribute('stroke', 'currentColor');
+      undoIcon.setAttribute('stroke-width', '2');
+      undoIcon.setAttribute('stroke-linecap', 'round');
+      undoIcon.setAttribute('stroke-linejoin', 'round');
+      undoIcon.setAttribute('aria-hidden', 'true');
+      var path1 = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      path1.setAttribute('d', 'M9 14 4 9l5-5');
+      var path2 = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      path2.setAttribute('d', 'M4 9h10a6 6 0 0 1 0 12h-1');
+      undoIcon.appendChild(path1);
+      undoIcon.appendChild(path2);
+      actionBtn.appendChild(undoIcon);
+      actionBtn.appendChild(document.createTextNode(actionLabel));
       actionBtn.addEventListener('click', function () {
         hideToast();
         actionFn();
@@ -338,8 +354,28 @@
 
     node.classList.toggle('has-action', hasAction);
     node.classList.add('show');
-    if (toastTimer) clearTimeout(toastTimer);
-    toastTimer = setTimeout(hideToast, hasAction ? 5000 : 2800);
+
+    var startTimer = function (ms) {
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(hideToast, ms);
+    };
+    startTimer(hasAction ? 5000 : 2800);
+
+    if (hasAction) {
+      // Пока курсор на тосте с действием, он не исчезает
+      node.onmouseenter = function () {
+        if (toastTimer) {
+          clearTimeout(toastTimer);
+          toastTimer = null;
+        }
+      };
+      node.onmouseleave = function () {
+        startTimer(5000);
+      };
+    } else {
+      node.onmouseenter = null;
+      node.onmouseleave = null;
+    }
   }
 
   function setSyncStatus(level, label) {
