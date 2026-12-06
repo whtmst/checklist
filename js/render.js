@@ -1391,14 +1391,16 @@
   /* Модалка архива: сгруппированный список архивных позиций и действия над ними */
   function renderArchiveModal(state, view) {
     var tabId = (view && view.tabId) ? view.tabId : '__all__';
-    var inCreditOnly = !!(view && view.inCredit);
+    var statusFilter = (view && view.status) || '';
+    var payFilter = (view && view.pay) || '';
     var tr = WM.i18n.t;
 
-    var creditChip = document.getElementById('archiveInCreditFilter');
-    if (creditChip) {
-      creditChip.textContent = tr('archive_in_credit');
-      creditChip.classList.toggle('active', inCreditOnly);
-    }
+    document.querySelectorAll('[data-archive-filter]').forEach(function (chip) {
+      var group = chip.getAttribute('data-archive-filter');
+      var val = chip.getAttribute('data-archive-val');
+      var active = group === 'status' ? statusFilter === val : payFilter === val;
+      chip.classList.toggle('active', active);
+    });
 
     var checkedActive = 0;
     var entries = [];
@@ -1416,10 +1418,15 @@
           if (inCredit) archivedInCredit++;
           else archivedCash += it.price;
           if (!inTab) return;
-          if (inCreditOnly && !inCredit) return;
+          if (statusFilter === 'unchecked' && it.checked) return;
+          if (statusFilter === 'checked' && !it.checked) return;
+          if (payFilter === 'credit' && !inCredit) return;
+          if (payFilter === 'cash' && inCredit) return;
           entries.push({ tab: tab, item: it });
         } else if (it.checked && inTab) {
-          if (inCreditOnly && !WM.storage.getBundleForItem(it.id)) return;
+          var activeInCredit = !!WM.storage.getBundleForItem(it.id);
+          if (payFilter === 'credit' && !activeInCredit) return;
+          if (payFilter === 'cash' && activeInCredit) return;
           checkedActive++;
         }
       });

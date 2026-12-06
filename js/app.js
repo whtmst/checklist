@@ -23,7 +23,8 @@
 
   var creditsTypeFilter = 'all';
   var archiveTabFilter = '__all__';
-  var archiveInCreditOnly = false;
+  var archiveStatusFilter = '';
+  var archivePayFilter = '';
   var viewingItemId = null;
   var toastTimer = null;
   var newItemDraft = null;
@@ -1201,7 +1202,7 @@
   }
 
   function getArchiveView() {
-    return { tabId: archiveTabFilter, inCredit: archiveInCreditOnly };
+    return { tabId: archiveTabFilter, status: archiveStatusFilter, pay: archivePayFilter };
   }
 
   function refreshArchiveModal() {
@@ -1211,7 +1212,8 @@
 
   function openArchiveModal() {
     archiveTabFilter = '__all__';
-    archiveInCreditOnly = false;
+    archiveStatusFilter = '';
+    archivePayFilter = '';
     refreshArchiveModal();
     openModal('archiveModal');
     setTimeout(updateArchiveTabsArrows, 0);
@@ -1770,9 +1772,14 @@
       archiveTabFilter = chip.getAttribute('data-archive-tab');
       refreshArchiveModal();
     });
-    document.getElementById('archiveInCreditFilter').addEventListener('click', function () {
-      archiveInCreditOnly = !archiveInCreditOnly;
-      refreshArchiveModal();
+    document.querySelectorAll('[data-archive-filter]').forEach(function (chip) {
+      chip.addEventListener('click', function () {
+        var group = chip.getAttribute('data-archive-filter');
+        var val = chip.getAttribute('data-archive-val');
+        if (group === 'status') archiveStatusFilter = archiveStatusFilter === val ? '' : val;
+        else archivePayFilter = archivePayFilter === val ? '' : val;
+        refreshArchiveModal();
+      });
     });
     document.getElementById('archiveAllCheckedBtn').addEventListener('click', function () {
       var count = WM.storage.archiveCheckedItems(getArchiveView());

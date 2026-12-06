@@ -2395,7 +2395,7 @@ a.badge-store-link:hover {
   font-size: 12px;
   font-weight: 600;
   padding: 5px 11px;
-  border-radius: 999px;
+  border-radius: var(--radius-md);
   cursor: pointer;
   transition: background 0.15s, border-color 0.15s, color 0.15s;
 }
@@ -3246,6 +3246,13 @@ a.badge-store-link:hover {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+  flex-wrap: wrap;
+}
+
+.archive-filter-chips {
+  display: flex;
+  align-items: center;
+  gap: 6px;
   flex-wrap: wrap;
 }
 

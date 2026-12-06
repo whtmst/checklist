@@ -358,7 +358,12 @@
           </div>
         </div>
         <div class="archive-filter-row">
-          <button type="button" class="tab-chip" id="archiveInCreditFilter" data-i18n="archive_in_credit">In credit</button>
+          <div class="archive-filter-chips">
+            <button type="button" class="tab-chip" data-archive-filter="status" data-archive-val="unchecked" data-i18n="chip_unchecked">Not bought</button>
+            <button type="button" class="tab-chip" data-archive-filter="status" data-archive-val="checked" data-i18n="chip_checked">Bought</button>
+            <button type="button" class="tab-chip" data-archive-filter="pay" data-archive-val="credit" data-i18n="chip_credit">In credit</button>
+            <button type="button" class="tab-chip" data-archive-filter="pay" data-archive-val="cash" data-i18n="chip_cash">Cash</button>
+          </div>
           <button type="button" class="btn btn-secondary btn-sm" id="archiveAllCheckedBtn"></button>
         </div>
         <div class="archive-totals" id="archiveTotals"></div>

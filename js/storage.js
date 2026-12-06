@@ -1561,12 +1561,14 @@
       var count = 0;
       var ts = nowIso();
       var tabId = filter && filter.tabId ? filter.tabId : '';
-      var inCredit = !!(filter && filter.inCredit);
+      var pay = filter && filter.pay ? filter.pay : '';
       state.tabs.forEach(function (tab) {
         if (tabId && tabId !== '__all__' && tab.id !== tabId) return;
         tab.items.forEach(function (it) {
           if (!it.checked || it.archived) return;
-          if (inCredit && !getBundleForItem(it.id)) return;
+          var inCredit = !!getBundleForItem(it.id);
+          if (pay === 'credit' && !inCredit) return;
+          if (pay === 'cash' && inCredit) return;
           it.archived = true;
           it.archivedAt = ts;
           it.archiveUpdatedAt = ts;
@@ -1582,12 +1584,17 @@
       var count = 0;
       var ts = nowIso();
       var tabId = filter && filter.tabId ? filter.tabId : '';
-      var inCredit = !!(filter && filter.inCredit);
+      var status = filter && filter.status ? filter.status : '';
+      var pay = filter && filter.pay ? filter.pay : '';
       state.tabs.forEach(function (tab) {
         if (tabId && tabId !== '__all__' && tab.id !== tabId) return;
         tab.items.forEach(function (it) {
           if (!it.archived) return;
-          if (inCredit && !getBundleForItem(it.id)) return;
+          if (status === 'unchecked' && it.checked) return;
+          if (status === 'checked' && !it.checked) return;
+          var inCredit = !!getBundleForItem(it.id);
+          if (pay === 'credit' && !inCredit) return;
+          if (pay === 'cash' && inCredit) return;
           it.archived = false;
           it.archivedAt = '';
           it.archiveUpdatedAt = ts;
