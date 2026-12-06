@@ -1154,10 +1154,32 @@
       var byName = state.tabs.find(function (t) { return normalizeName(t.name) === nameKey; });
       if (byName) return byName;
     }
+    // Вкладка могла уже лежать в корзине: переиспользуем её id, а не создаём дубль
+    var trashed = state.trash.filter(function (e) {
+      if (e.kind !== 'tab') return false;
+      if (o.tabId && e.entityId === o.tabId) return true;
+      return !!(nameKey && e.payload && normalizeName(e.payload.name) === nameKey);
+    });
+    if (trashed.length > 0) {
+      var chosen = trashed.sort(function (a, b) {
+        return (Date.parse(b.deletedAt || '') || 0) - (Date.parse(a.deletedAt || '') || 0);
+      })[0];
+      var restored = {
+        id: String((chosen.payload && chosen.payload.id) || chosen.entityId),
+        name: String((chosen.payload && chosen.payload.name) || o.tabName || 'Restored').trim() || 'Restored',
+        updatedAt: nowIso(),
+        categories: [],
+        items: []
+      };
+      state.tabs.push(restored);
+      state.trash = state.trash.filter(function (e) { return trashed.indexOf(e) === -1; });
+      removeTombstone(restored.id);
+      return restored;
+    }
     return state.tabs[0] || null;
   }
 
-  /* Живая категория: по id, затем по имени в этой вкладке, иначе создать */
+  /* Живая категория: по id, затем по имени в этой вкладке, затем запись из корзины, иначе создать */
   function resolveTargetCategory(tab, origin) {
     var o = origin || {};
     var byId = tab.categories.find(function (c) { return c.id === o.categoryId; });
@@ -1166,6 +1188,31 @@
     if (nameKey) {
       var byName = tab.categories.find(function (c) { return normalizeName(c.name) === nameKey; });
       if (byName) return byName;
+    }
+    // Категория могла уже лежать в корзине: переиспользуем её id, а не создаём дубль
+    var trashed = state.trash.filter(function (e) {
+      if (e.kind !== 'category') return false;
+      var sameTab = !e.origin || !e.origin.tabId || e.origin.tabId === tab.id ||
+        (e.origin.tabName && normalizeName(e.origin.tabName) === normalizeName(tab.name));
+      if (!sameTab) return false;
+      if (o.categoryId && e.entityId === o.categoryId) return true;
+      return !!(nameKey && e.payload && normalizeName(e.payload.name) === nameKey);
+    });
+    if (trashed.length > 0) {
+      var chosen = trashed.sort(function (a, b) {
+        return (Date.parse(b.deletedAt || '') || 0) - (Date.parse(a.deletedAt || '') || 0);
+      })[0];
+      var restoredCat = {
+        id: String((chosen.payload && chosen.payload.id) || chosen.entityId),
+        name: String((chosen.payload && chosen.payload.name) || o.categoryName || 'General').trim() || 'General',
+        collapsed: false,
+        updatedAt: nowIso()
+      };
+      tab.categories.push(restoredCat);
+      state.trash = state.trash.filter(function (e) { return trashed.indexOf(e) === -1; });
+      removeTombstone(restoredCat.id);
+      tab.updatedAt = nowIso();
+      return restoredCat;
     }
     var created = {
       id: WM.utils.uid('cat'),
