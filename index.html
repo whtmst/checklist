@@ -333,14 +333,14 @@
   <div class="modal-backdrop" id="archiveModal" aria-hidden="true">
     <div class="modal-box modal-box--xl" role="dialog" aria-modal="true" aria-labelledby="archiveModalTitle">
       <div class="modal-header">
-        <div>
+        <div class="archive-title-wrap">
           <div class="section-kicker">ARCHIVE // ALL_TABS</div>
-          <h3 id="archiveModalTitle" data-i18n="archive_title">Archive</h3>
+          <div class="archive-title-row">
+            <h3 id="archiveModalTitle" data-i18n="archive_title">Archive</h3>
+            <span class="archive-count" id="archiveCounter"></span>
+          </div>
         </div>
-        <div class="archive-header-right">
-          <span class="archive-count" id="archiveCounter"></span>
-          <button type="button" class="modal-close" data-close-modal="archiveModal" aria-label="Close">✕</button>
-        </div>
+        <button type="button" class="modal-close" data-close-modal="archiveModal" aria-label="Close">✕</button>
       </div>
       <div class="modal-form">
         <div class="credits-toolbar">

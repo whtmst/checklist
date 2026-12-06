@@ -47,6 +47,10 @@ code {
   display: none !important;
 }
 
+body.modal-open {
+  overflow: hidden;
+}
+
 .ico {
   width: 14px;
   height: 14px;
@@ -3214,12 +3218,27 @@ a.badge-store-link:hover {
   gap: 8px;
 }
 
+.archive-title-row {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+}
+
+.archive-title-wrap {
+  min-width: 0;
+}
+
 .archive-count {
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
-  color: var(--text-muted);
+  color: var(--text-secondary);
   white-space: nowrap;
+}
+
+.archive-count::before {
+  content: "- ";
+  color: var(--text-muted);
 }
 
 .archive-filter-row {
@@ -3244,26 +3263,47 @@ a.badge-store-link:hover {
   line-height: 1.45;
 }
 
+#archiveModal .modal-box {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+#archiveModal .modal-form {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex: 1 1 auto;
+}
+
 .archive-list {
   display: flex;
   flex-direction: column;
   gap: 10px;
-  max-height: 46vh;
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: none;
   overflow-y: auto;
-  padding-right: 2px;
+  overscroll-behavior: contain;
+  padding-right: 4px;
 }
 
 .archive-group {
   border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-md);
   overflow: hidden;
-  background-color: var(--bg-elevated);
+  background-color: var(--bg-surface);
+  flex: 0 0 auto;
 }
 
 .archive-group-head {
+  display: flex;
+  align-items: center;
+  min-height: 30px;
   font-family: var(--font-mono);
   font-size: 11px;
   font-weight: 600;
+  line-height: 1.2;
   letter-spacing: 0.05em;
   text-transform: uppercase;
   color: var(--accent);
@@ -3273,7 +3313,7 @@ a.badge-store-link:hover {
 }
 
 .archive-cat {
-  padding: 6px 8px 8px;
+  padding: 8px 10px 10px;
 }
 
 .archive-cat + .archive-cat {
@@ -3284,15 +3324,19 @@ a.badge-store-link:hover {
   font-size: 11px;
   font-weight: 600;
   color: var(--text-muted);
-  padding: 2px 4px 6px;
+  padding: 2px 2px 8px;
 }
 
 .archive-row {
-  align-items: flex-start;
+  align-items: center;
+  background-color: var(--bg-input);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  padding: 9px 11px;
 }
 
 .archive-row + .archive-row {
-  margin-top: 6px;
+  margin-top: 8px;
 }
 
 .archive-row-main {

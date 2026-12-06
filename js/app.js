@@ -319,11 +319,19 @@
     if (label) text.textContent = label;
   }
 
+  function updateBodyScrollLock() {
+    var anyOpen = document.querySelectorAll('.modal-backdrop.open').length > 0;
+    var drawer = document.getElementById('itemDetailDrawer');
+    if (drawer && drawer.classList.contains('open')) anyOpen = true;
+    document.body.classList.toggle('modal-open', anyOpen);
+  }
+
   function openModal(id) {
     var m = document.getElementById(id);
     if (!m) return;
     m.classList.add('open');
     m.setAttribute('aria-hidden', 'false');
+    updateBodyScrollLock();
   }
 
   function closeModal(id) {
@@ -331,6 +339,7 @@
     if (!m) return;
     m.classList.remove('open');
     m.setAttribute('aria-hidden', 'true');
+    updateBodyScrollLock();
   }
 
   function isModalOpen(id) {
@@ -346,6 +355,7 @@
     var drawer = document.getElementById('itemDetailDrawer');
     drawer.classList.add('open');
     drawer.setAttribute('aria-hidden', 'false');
+    updateBodyScrollLock();
   }
 
   function closeItemDrawer() {
@@ -353,6 +363,7 @@
     var drawer = document.getElementById('itemDetailDrawer');
     drawer.classList.remove('open');
     drawer.setAttribute('aria-hidden', 'true');
+    updateBodyScrollLock();
   }
 
   function closeAllOverlays() {
@@ -361,6 +372,7 @@
       m.classList.remove('open');
       m.setAttribute('aria-hidden', 'true');
     });
+    updateBodyScrollLock();
   }
 
   var THEME_MODES = ['auto', 'light', 'dark'];
