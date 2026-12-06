@@ -361,25 +361,105 @@
     });
   }
 
-  function applyTheme(theme) {
-    var normalized = theme === 'light' ? 'light' : 'dark';
-    document.documentElement.setAttribute('data-theme', normalized);
-    document.getElementById('themeToggleIcon').textContent = normalized === 'dark' ? '☀' : '☾';
+  var THEME_MODES = ['auto', 'light', 'dark'];
+  var currentThemeMode = 'auto';
+  var themeMediaQuery = null;
+  var THEME_AUTO_ICON = '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>';
+
+  // Итоговая тема для режима: auto следует за системной настройкой
+  function resolveTheme(mode) {
+    if (mode === 'auto') {
+      return (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
+    }
+    return mode === 'light' ? 'light' : 'dark';
+  }
+
+  function applyTheme(mode) {
+    var normalized = THEME_MODES.indexOf(mode) === -1 ? 'auto' : mode;
+    currentThemeMode = normalized;
+    var resolved = resolveTheme(normalized);
+    document.documentElement.setAttribute('data-theme', resolved);
+
+    var icon = document.getElementById('themeToggleIcon');
+    if (icon) {
+      if (normalized === 'auto') icon.innerHTML = THEME_AUTO_ICON;
+      else icon.textContent = normalized === 'light' ? '☀' : '☾';
+    }
+
     var metaTheme = document.querySelector('meta[name="theme-color"]');
     if (metaTheme) {
-      metaTheme.setAttribute('content', normalized === 'dark' ? '#141414' : '#EEEDEA');
+      metaTheme.setAttribute('content', resolved === 'dark' ? '#141414' : '#EEEDEA');
     }
+
+    updateThemeToggleLabel();
+
     try {
       localStorage.setItem(WM.CONFIG.THEME_KEY, normalized);
     } catch (e) {}
   }
 
+  // Подпись кнопки темы зависит от режима и языка
+  function updateThemeToggleLabel() {
+    var btn = document.getElementById('themeToggleBtn');
+    if (!btn) return;
+    var titleKey = 'theme_mode_' + currentThemeMode;
+    var label = (WM.i18n && WM.i18n.t) ? WM.i18n.t(titleKey) : titleKey;
+    // data-i18n-title обновляем, чтобы смена языка перевела подпись заново
+    btn.setAttribute('data-i18n-title', titleKey);
+    btn.setAttribute('title', label);
+    btn.setAttribute('aria-label', label);
+  }
+
+  function onSystemThemeChange() {
+    if (currentThemeMode === 'auto') applyTheme('auto');
+  }
+
+  function bindSystemThemeListener() {
+    if (!window.matchMedia) return;
+    themeMediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
+    if (themeMediaQuery.addEventListener) {
+      themeMediaQuery.addEventListener('change', onSystemThemeChange);
+    } else if (themeMediaQuery.addListener) {
+      themeMediaQuery.addListener(onSystemThemeChange);
+    }
+  }
+
   function initTheme() {
-    var saved = 'dark';
+    var saved = 'auto';
     try {
-      saved = localStorage.getItem(WM.CONFIG.THEME_KEY) || 'dark';
+      var raw = localStorage.getItem(WM.CONFIG.THEME_KEY);
+      if (raw && THEME_MODES.indexOf(raw) !== -1) saved = raw;
     } catch (e) {}
     applyTheme(saved);
+    bindSystemThemeListener();
+  }
+
+  function pad2(n) {
+    return (n < 10 ? '0' : '') + n;
+  }
+
+  // Заголовок печати: имя вкладки или «Все позиции» плюс дата
+  function preparePrintHeader() {
+    var titleEl = document.getElementById('printHeaderTitle');
+    var dateEl = document.getElementById('printHeaderDate');
+    if (!titleEl || !dateEl) return;
+    titleEl.textContent = WM.storage.isAllTabActive()
+      ? WM.i18n.t('print_all_items')
+      : WM.storage.getActiveTab().name;
+    var now = new Date();
+    dateEl.textContent = WM.utils.formatDateRu(now.getFullYear() + '-' + pad2(now.getMonth() + 1) + '-' + pad2(now.getDate()));
+  }
+
+  function printCurrentList() {
+    document.body.classList.remove('printing-drawer');
+    preparePrintHeader();
+    window.print();
+  }
+
+  function printItemCard() {
+    if (!viewingItemId) return;
+    document.body.classList.add('printing-drawer');
+    window.print();
   }
 
   function getCommonHandlers() {
@@ -1468,6 +1548,8 @@
       if (!viewingItemId) return;
       openItemModal(viewingItemId, null);
     });
+    document.getElementById('drawerPrintBtn').addEventListener('click', printItemCard);
+    document.getElementById('printListBtn').addEventListener('click', printCurrentList);
     document.getElementById('drawerCheckedToggle').addEventListener('change', function (e) {
       if (!viewingItemId) return;
       WM.storage.toggleItemChecked(viewingItemId, e.target.checked);
@@ -1563,8 +1645,18 @@
     });
 
     document.getElementById('themeToggleBtn').addEventListener('click', function () {
-      var cur = document.documentElement.getAttribute('data-theme');
-      applyTheme(cur === 'dark' ? 'light' : 'dark');
+      var nextMode = { auto: 'light', light: 'dark', dark: 'auto' };
+      applyTheme(nextMode[currentThemeMode] || 'auto');
+    });
+
+    window.addEventListener('beforeprint', function () {
+      preparePrintHeader();
+      if (document.getElementById('itemDetailDrawer').classList.contains('open')) {
+        document.body.classList.add('printing-drawer');
+      }
+    });
+    window.addEventListener('afterprint', function () {
+      document.body.classList.remove('printing-drawer');
     });
 
     document.getElementById('openCreditsModalBtn').addEventListener('click', openCreditsModal);
@@ -1698,6 +1790,7 @@
     document.getElementById('langSelect').addEventListener('change', async function (e) {
       var nextLang = e.target.value;
       await WM.i18n.setLang(nextLang, true);
+      updateThemeToggleLabel();
       var s = WM.sync.getSettings();
       document.getElementById('syncModalStatus').textContent = s.lastSyncAt
         ? WM.i18n.t('sync_last_at', { t: WM.utils.formatTime(s.lastSyncAt) })
@@ -2413,6 +2506,8 @@
 
     /* Язык интерфейса строго локальный на устройстве (wm_checklist_lang_v1), как и тема */
     await WM.i18n.init();
+    // Локаль загружена - переводим подпись кнопки темы на текущий режим
+    updateThemeToggleLabel();
 
     var oauthRes = await WM.sync.handleOAuthCallbackIfPresent();
 

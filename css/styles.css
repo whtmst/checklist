@@ -3206,3 +3206,121 @@ a.badge-store-link:hover {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+/* ==========================================================================
+   ПЕЧАТЬ СПИСКА И КАРТОЧКИ ПОЗИЦИИ
+   ========================================================================== */
+.print-header {
+  display: none;
+}
+
+@media print {
+  @page {
+    margin: 12mm;
+  }
+
+  html,
+  body {
+    background: #FFFFFF !important;
+    color: #000000 !important;
+  }
+
+  * {
+    box-shadow: none !important;
+    text-shadow: none !important;
+  }
+
+  .topbar,
+  .tabs-bar,
+  .summary-grid,
+  .toolbar,
+  .app-footer,
+  .modal-backdrop,
+  .toast,
+  .backup-banner,
+  .drawer-backdrop,
+  .lightbox-backdrop {
+    display: none !important;
+  }
+
+  .app-shell {
+    max-width: none;
+    margin: 0;
+    border: none;
+    border-radius: 0;
+    overflow: visible;
+    background: #FFFFFF !important;
+  }
+
+  .print-header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    padding-bottom: 6px;
+    margin-bottom: 10px;
+    border-bottom: 1px solid #000000;
+    font-size: 12px;
+    color: #000000 !important;
+  }
+
+  /* В печати списка не выводим кнопки интерфейса */
+  .checklist-main button {
+    display: none !important;
+  }
+
+  /* Свёрнутые на экране категории печатаются полностью */
+  .category-block.is-collapsed .category-items {
+    display: flex !important;
+  }
+
+  /* В печати остаются только позиции списка, белый фон и чёрный текст */
+  .checklist-main,
+  .checklist-main *,
+  #itemDetailDrawer .drawer-panel,
+  #itemDetailDrawer .drawer-panel * {
+    color: #000000 !important;
+  }
+
+  .checklist-main *:not(input):not(img),
+  #itemDetailDrawer .drawer-panel *:not(input):not(img) {
+    background-color: transparent !important;
+  }
+
+  /* Печать карточки: прячем приложение и показываем содержимое drawer */
+  body.printing-drawer .app-shell,
+  body.printing-drawer .print-header {
+    display: none !important;
+  }
+
+  body.printing-drawer #itemDetailDrawer {
+    display: block !important;
+    position: static !important;
+    inset: auto !important;
+    background: none !important;
+    opacity: 1 !important;
+    pointer-events: auto !important;
+  }
+
+  body.printing-drawer #itemDetailDrawer .drawer-panel {
+    width: auto !important;
+    max-width: none !important;
+    height: auto !important;
+    max-height: none !important;
+    border: none !important;
+    border-radius: 0 !important;
+    transform: none !important;
+    background: #FFFFFF !important;
+  }
+
+  body.printing-drawer #itemDetailDrawer .drawer-body {
+    overflow: visible !important;
+    padding: 0 !important;
+  }
+
+  body.printing-drawer #itemDetailDrawer .drawer-header-actions,
+  body.printing-drawer #itemDetailDrawer .drawer-link-wrap,
+  body.printing-drawer #itemDetailDrawer button {
+    display: none !important;
+  }
+}
