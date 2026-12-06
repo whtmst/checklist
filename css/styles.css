@@ -425,6 +425,12 @@ body.modal-open {
   top: 1px;
 }
 
+@media (max-width: 760px) {
+  .tabs-bar .tab-chip-count {
+    top: 0;
+  }
+}
+
 .tab-chip.active .tab-chip-count {
   color: var(--accent);
 }
