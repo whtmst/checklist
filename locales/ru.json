@@ -253,7 +253,7 @@
   "gen_credits_placeholder": "Добавить свой тип (напр. Сплит, Халва, Долями)",
   "tag_builtin": "Базовый",
   "tag_custom": "Свой",
-  "sync_kicker": "GITHUB SECRET GIST SYNC",
+  "sync_kicker": "СИНХРОНИЗАЦИЯ GITHUB SECRET GIST",
   "sync_hint": "Токен хранится только в памяти твоего браузера (localStorage) и никуда не публикуется. Фоновая проверка обновлений использует ETag (пустые проверки не тратят лимит GitHub API).",
   "sync_label_token": "GitHub Personal Access Token (право: gist)",
   "sync_btn_find": "Найти мой Gist",
