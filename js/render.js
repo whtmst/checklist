@@ -88,6 +88,42 @@
     return svg;
   }
 
+  function createArchiveIcon(isRestore) {
+    var svgNS = 'http://www.w3.org/2000/svg';
+    var svg = document.createElementNS(svgNS, 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('fill', 'none');
+    svg.setAttribute('stroke', 'currentColor');
+    svg.setAttribute('stroke-width', '2');
+    svg.setAttribute('stroke-linecap', 'round');
+    svg.setAttribute('stroke-linejoin', 'round');
+    svg.setAttribute('class', 'ico');
+    svg.setAttribute('aria-hidden', 'true');
+
+    var lid = document.createElementNS(svgNS, 'rect');
+    lid.setAttribute('x', '2'); lid.setAttribute('y', '4');
+    lid.setAttribute('width', '20'); lid.setAttribute('height', '5');
+    lid.setAttribute('rx', '1');
+    var box = document.createElementNS(svgNS, 'path');
+    box.setAttribute('d', 'M4 9v10a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9');
+    svg.appendChild(lid);
+    svg.appendChild(box);
+
+    if (isRestore) {
+      var arrow = document.createElementNS(svgNS, 'path');
+      arrow.setAttribute('d', 'M12 18v-5');
+      var head = document.createElementNS(svgNS, 'path');
+      head.setAttribute('d', 'm9 16 3-3 3 3');
+      svg.appendChild(arrow);
+      svg.appendChild(head);
+    } else {
+      var slot = document.createElementNS(svgNS, 'path');
+      slot.setAttribute('d', 'M10 13h4');
+      svg.appendChild(slot);
+    }
+    return svg;
+  }
+
   function syncCurrencyLabels() {
     var cur = WM.utils.getCurrency();
     document.querySelectorAll('.js-currency-symbol').forEach(function (n) {
@@ -178,12 +214,19 @@
     container.appendChild(wrap);
   }
 
+  // Количество позиций, не скрытых в архив
+  function activeItemsCount(tab) {
+    return (tab.items || []).filter(function (it) { return !it.archived; }).length;
+  }
+
   function renderTabs(state, handlers) {
     var allBtn = document.getElementById('allTabBtn');
     var allCount = document.getElementById('allTabCount');
     var isAll = state.activeTabId === WM.CONFIG.ALL_TAB_ID;
     if (allBtn) allBtn.classList.toggle('active', isAll);
-    if (allCount) allCount.textContent = String(WM.storage.getTotalItemsCount());
+    var allItemsCount = 0;
+    state.tabs.forEach(function (t) { allItemsCount += activeItemsCount(t); });
+    if (allCount) allCount.textContent = String(allItemsCount);
 
     var container = document.getElementById('tabsList');
     container.innerHTML = '';
@@ -192,7 +235,7 @@
       var btn = el('button', 'tab-chip' + (!isAll && tab.id === state.activeTabId ? ' active' : ''));
       btn.type = 'button';
       btn.appendChild(el('span', '', tab.name));
-      btn.appendChild(el('span', 'tab-chip-count', String(tab.items.length)));
+      btn.appendChild(el('span', 'tab-chip-count', String(activeItemsCount(tab))));
       btn.addEventListener('click', function () {
         handlers.onSelectTab(tab.id);
       });
@@ -235,7 +278,7 @@
 
     document.getElementById('footerStats').textContent = isAllMode
       ? WM.i18n.t('footer_all_tabs', { t: state.tabs.length, i: totals.totalItemsCount })
-      : WM.i18n.t('footer_tab_stats', { name: tab.name.toUpperCase(), c: tab.categories.length, i: tab.items.length });
+      : WM.i18n.t('footer_tab_stats', { name: tab.name.toUpperCase(), c: tab.categories.length, i: totals.totalItemsCount });
 
     var provEl = document.getElementById('footerProviderLabel');
     if (provEl && WM.sync && WM.sync.getProvider) {
@@ -332,7 +375,7 @@
     var renderedAnyCategory = false;
 
     tab.categories.forEach(function (cat) {
-      var catItemsAll = tab.items.filter(function (it) { return it.categoryId === cat.id; });
+      var catItemsAll = tab.items.filter(function (it) { return it.categoryId === cat.id && !it.archived; });
       var catItems = catItemsAll.filter(function (it) { return itemMatchesFilters(it, filters); });
 
       if (hasActiveFilter && catItems.length === 0) return;
@@ -453,6 +496,7 @@
       var catMap = {};
       tab.categories.forEach(function (c) { catMap[c.id] = c.name; });
       tab.items.forEach(function (it) {
+        if (it.archived) return;
         if (itemMatchesFilters(it, filters)) {
           var catName = catMap[it.categoryId] || '';
           entries.push({
@@ -464,7 +508,8 @@
       });
     });
 
-    var totalAll = WM.storage.getTotalItemsCount();
+    var totalAll = 0;
+    state.tabs.forEach(function (tab) { totalAll += activeItemsCount(tab); });
     if (totalAll === 0) {
       var empty = el('div', 'empty-state');
       empty.appendChild(el('h2', '', WM.i18n.t('all_items_empty_title')));
@@ -587,6 +632,9 @@
     var badgesWrap = document.getElementById('drawerBadges');
     badgesWrap.innerHTML = '';
     badgesWrap.appendChild(el('span', 'badge badge-prio-' + prio.id, prio.label));
+    if (item.archived) {
+      badgesWrap.appendChild(el('span', 'badge badge-note-hint', WM.i18n.t('archive_badge')));
+    }
     if (bundle) {
       badgesWrap.appendChild(createCreditBadge(bundle.type, bundle.customType, isSingleCredit ? null : bundle.name));
     }
@@ -654,6 +702,15 @@
       appendScheduleOrGraceBlock(creditBlock, bundle);
     } else {
       creditBlock.classList.add('hidden');
+    }
+
+    var archiveBtn = document.getElementById('drawerArchiveBtn');
+    if (archiveBtn) {
+      archiveBtn.innerHTML = '';
+      archiveBtn.appendChild(createArchiveIcon(!!item.archived));
+      var archiveLabel = WM.i18n.t(item.archived ? 'tip_unarchive' : 'tip_archive');
+      archiveBtn.title = archiveLabel;
+      archiveBtn.setAttribute('aria-label', archiveLabel);
     }
 
     if (handlers && handlers.onRenderDrawerGallery) {
@@ -949,7 +1006,7 @@
       return {
         id: t.id,
         name: t.name,
-        countText: WM.i18n.t('mgr_count_items', { n: t.items.length }),
+        countText: WM.i18n.t('mgr_count_items', { n: activeItemsCount(t) }),
         isActive: t.id === state.activeTabId
       };
     });
@@ -966,7 +1023,7 @@
     if (kicker) kicker.textContent = WM.i18n.t('mgr_kicker_tab', { name: tab.name.toUpperCase() });
     var list = document.getElementById('categoriesManagerList');
     var entries = tab.categories.map(function (c) {
-      var count = tab.items.filter(function (it) { return it.categoryId === c.id; }).length;
+      var count = tab.items.filter(function (it) { return it.categoryId === c.id && !it.archived; }).length;
       return {
         id: c.id,
         name: c.name,
@@ -1083,6 +1140,9 @@
       path.appendChild(el('span', 'badge badge-store', entry.tab.name + (entry.catName ? ' → ' + entry.catName : '')));
       if (entry.item.store) {
         path.appendChild(el('span', 'badge badge-note-hint', entry.item.store));
+      }
+      if (entry.item.archived) {
+        path.appendChild(el('span', 'badge badge-note-hint', WM.i18n.t('archive_badge')));
       }
       if (entry.bundle) {
         path.appendChild(createCreditBadge(entry.bundle.type, entry.bundle.customType, null));
@@ -1328,6 +1388,159 @@
     }
   }
 
+  /* Модалка архива: сгруппированный список архивных позиций и действия над ними */
+  function renderArchiveModal(state, view) {
+    var tabId = (view && view.tabId) ? view.tabId : '__all__';
+    var inCreditOnly = !!(view && view.inCredit);
+    var tr = WM.i18n.t;
+
+    var tabSelect = document.getElementById('archiveTabFilter');
+    if (tabSelect) {
+      tabSelect.innerHTML = '';
+      var allOpt = document.createElement('option');
+      allOpt.value = '__all__';
+      allOpt.textContent = tr('credits_filter_all');
+      tabSelect.appendChild(allOpt);
+      state.tabs.forEach(function (t) {
+        var opt = document.createElement('option');
+        opt.value = t.id;
+        opt.textContent = t.name;
+        tabSelect.appendChild(opt);
+      });
+      tabSelect.value = tabId;
+    }
+
+    var creditChip = document.getElementById('archiveInCreditFilter');
+    if (creditChip) {
+      creditChip.textContent = tr('archive_in_credit');
+      creditChip.classList.toggle('active', inCreditOnly);
+    }
+
+    var archivedTotal = 0;
+    var checkedActive = 0;
+    var entries = [];
+    state.tabs.forEach(function (tab) {
+      tab.items.forEach(function (it) {
+        if (it.archived) {
+          archivedTotal++;
+          if (tabId !== '__all__' && tab.id !== tabId) return;
+          if (inCreditOnly && !WM.storage.getBundleForItem(it.id)) return;
+          entries.push({ tab: tab, item: it });
+        } else if (it.checked) {
+          checkedActive++;
+        }
+      });
+    });
+
+    var counter = document.getElementById('archiveCounter');
+    if (counter) counter.textContent = tr('mgr_count_items', { n: entries.length });
+
+    var archiveAllBtn = document.getElementById('archiveAllCheckedBtn');
+    if (archiveAllBtn) {
+      archiveAllBtn.textContent = tr('archive_btn_archive_all', { n: checkedActive });
+      archiveAllBtn.disabled = checkedActive === 0;
+    }
+
+    var restoreAllBtn = document.getElementById('archiveRestoreAllBtn');
+    if (restoreAllBtn) {
+      restoreAllBtn.textContent = tr('archive_restore_all');
+      restoreAllBtn.disabled = archivedTotal === 0;
+    }
+
+    var list = document.getElementById('archiveList');
+    if (!list) return;
+    list.innerHTML = '';
+
+    if (entries.length === 0) {
+      var empty = el('div', 'empty-state');
+      empty.appendChild(el('p', '', tr('archive_empty')));
+      list.appendChild(empty);
+      return;
+    }
+
+    // Группировка: вкладка -> категория -> позиции
+    var groups = [];
+    var groupByTab = {};
+    entries.forEach(function (entry) {
+      var g = groupByTab[entry.tab.id];
+      if (!g) {
+        g = { tab: entry.tab, items: [] };
+        groupByTab[entry.tab.id] = g;
+        groups.push(g);
+      }
+      g.items.push(entry.item);
+    });
+
+    groups.forEach(function (group) {
+      var groupNode = el('section', 'archive-group');
+      groupNode.appendChild(el('div', 'archive-group-head', group.tab.name));
+
+      var catMap = {};
+      var catOrder = [];
+      group.items.forEach(function (it) {
+        var cat = group.tab.categories.find(function (c) { return c.id === it.categoryId; });
+        var key = cat ? cat.id : '__none__';
+        if (!catMap[key]) {
+          catMap[key] = { name: cat ? cat.name : tr('common_general'), items: [] };
+          catOrder.push(key);
+        }
+        catMap[key].items.push(it);
+      });
+
+      catOrder.forEach(function (key) {
+        var catGroup = catMap[key];
+        var catNode = el('div', 'archive-cat');
+        catNode.appendChild(el('div', 'archive-cat-head', catGroup.name));
+        catGroup.items.forEach(function (it) {
+          catNode.appendChild(renderArchiveRow(it));
+        });
+        groupNode.appendChild(catNode);
+      });
+
+      list.appendChild(groupNode);
+    });
+  }
+
+  function renderArchiveRow(item) {
+    var row = el('div', 'pref-row archive-row');
+
+    var left = el('div', 'pref-row-left archive-row-main');
+    left.appendChild(el('div', 'archive-row-title', item.title));
+
+    var badges = el('div', 'item-badges');
+    var prio = WM.utils.getPriority(item.priority);
+    badges.appendChild(el('span', 'badge badge-prio-' + prio.id, prio.label));
+    var bundle = WM.storage.getBundleForItem(item.id);
+    if (bundle) {
+      badges.appendChild(createCreditBadge(bundle.type, bundle.customType, bundle.itemIds.length === 1 ? null : bundle.name));
+    }
+    if (item.store) {
+      badges.appendChild(el('span', 'badge badge-store', item.store));
+    }
+    var archivedDate = String(item.archivedAt || '').slice(0, 10);
+    if (/^\d{4}-\d{2}-\d{2}$/.test(archivedDate)) {
+      badges.appendChild(el('span', 'badge badge-note-hint', WM.utils.formatDateRu(archivedDate)));
+    }
+    left.appendChild(badges);
+
+    var actions = el('div', 'pref-row-actions');
+    var restoreBtn = el('button', 'btn btn-ghost btn-sm', WM.i18n.t('archive_restore'));
+    restoreBtn.type = 'button';
+    restoreBtn.setAttribute('data-archive-action', 'restore');
+    restoreBtn.setAttribute('data-item-id', item.id);
+    actions.appendChild(restoreBtn);
+
+    var deleteBtn = el('button', 'btn btn-danger btn-sm', WM.i18n.t('archive_delete_forever'));
+    deleteBtn.type = 'button';
+    deleteBtn.setAttribute('data-archive-action', 'delete');
+    deleteBtn.setAttribute('data-item-id', item.id);
+    actions.appendChild(deleteBtn);
+
+    row.appendChild(left);
+    row.appendChild(actions);
+    return row;
+  }
+
   WM.render = {
     renderAll: function (state, filters, handlers) {
       syncCurrencyLabels();
@@ -1371,6 +1584,7 @@
     renderTabsManager: renderTabsManager,
     renderCategoriesManager: renderCategoriesManager,
     renderGlobalSearch: renderGlobalSearch,
+    renderArchiveModal: renderArchiveModal,
     renderGeneralSettings: renderGeneralSettings,
     renderDonateLinks: renderDonateLinks
   };

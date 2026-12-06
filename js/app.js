@@ -22,6 +22,8 @@
   var BACKUP_SNOOZE_KEY = 'wm_checklist_backup_snooze_v1';
 
   var creditsTypeFilter = 'all';
+  var archiveTabFilter = '__all__';
+  var archiveInCreditOnly = false;
   var viewingItemId = null;
   var toastTimer = null;
   var newItemDraft = null;
@@ -607,6 +609,9 @@
     if (isModalOpen('creditsModal')) {
       WM.render.renderGlobalCreditsModal(creditsTypeFilter, handlers);
     }
+    if (isModalOpen('archiveModal')) {
+      refreshArchiveModal();
+    }
     if (isModalOpen('tabsManagerModal')) {
       WM.render.renderTabsManager(WM.storage.getState(), handlers);
     }
@@ -972,6 +977,7 @@
 
     orderedTabs.forEach(function (tab) {
       var matchingItems = tab.items.filter(function (it) {
+        if (it.archived && !bundlePickerSelected[it.id]) return false;
         var existingBundle = WM.storage.getBundleForItem(it.id);
         var inOtherBundle = existingBundle && existingBundle.id !== currentEditingBundleId;
         if (inOtherBundle && !showUsed && !bundlePickerSelected[it.id]) {
@@ -1173,6 +1179,44 @@
   function openCreditsModal() {
     WM.render.renderGlobalCreditsModal(creditsTypeFilter, getCommonHandlers());
     openModal('creditsModal');
+  }
+
+  function getArchiveView() {
+    return { tabId: archiveTabFilter, inCredit: archiveInCreditOnly };
+  }
+
+  function refreshArchiveModal() {
+    WM.render.renderArchiveModal(WM.storage.getState(), getArchiveView());
+  }
+
+  function openArchiveModal() {
+    archiveTabFilter = '__all__';
+    archiveInCreditOnly = false;
+    refreshArchiveModal();
+    openModal('archiveModal');
+  }
+
+  function restoreArchivedItem(itemId) {
+    if (!WM.storage.unarchiveItem(itemId)) return;
+    refreshUI();
+    showToast(WM.i18n.t('toast_restored'));
+  }
+
+  function deleteArchivedItem(itemId) {
+    var found = WM.storage.findItemAcrossTabs(itemId);
+    if (!found) return;
+    var bundle = WM.storage.getBundleForItem(itemId);
+    var question = bundle
+      ? WM.i18n.t('confirm_delete_archived_credit', { name: bundle.name })
+      : WM.i18n.t('confirm_delete_archived');
+    if (!confirm(question)) return;
+    if (found.item && WM.photos) {
+      WM.photos.deleteItemPhotos(found.item);
+    }
+    WM.storage.deleteItem(itemId);
+    if (viewingItemId === itemId) closeItemDrawer();
+    refreshUI();
+    showToast(WM.i18n.t('toast_item_deleted'));
   }
 
   function openCategoryModal(catId) {
@@ -1549,6 +1593,19 @@
       openItemModal(viewingItemId, null);
     });
     document.getElementById('drawerPrintBtn').addEventListener('click', printItemCard);
+
+    document.getElementById('drawerArchiveBtn').addEventListener('click', function () {
+      if (!viewingItemId) return;
+      var found = WM.storage.findItemAcrossTabs(viewingItemId);
+      if (!found) return;
+      var wasArchived = !!found.item.archived;
+      var changed = wasArchived
+        ? WM.storage.unarchiveItem(viewingItemId)
+        : WM.storage.archiveItem(viewingItemId);
+      if (!changed) return;
+      refreshUI();
+      showToast(WM.i18n.t(wasArchived ? 'toast_restored' : 'toast_archived'));
+    });
     document.getElementById('printListBtn').addEventListener('click', printCurrentList);
     document.getElementById('drawerCheckedToggle').addEventListener('change', function (e) {
       if (!viewingItemId) return;
@@ -1685,6 +1742,35 @@
       });
     });
 
+    document.getElementById('archiveBtn').addEventListener('click', openArchiveModal);
+    document.getElementById('archiveTabFilter').addEventListener('change', function (e) {
+      archiveTabFilter = e.target.value;
+      refreshArchiveModal();
+    });
+    document.getElementById('archiveInCreditFilter').addEventListener('click', function () {
+      archiveInCreditOnly = !archiveInCreditOnly;
+      refreshArchiveModal();
+    });
+    document.getElementById('archiveAllCheckedBtn').addEventListener('click', function () {
+      var count = WM.storage.archiveCheckedItems();
+      if (count === 0) return;
+      refreshUI();
+      showToast(WM.i18n.t('toast_archived'));
+    });
+    document.getElementById('archiveRestoreAllBtn').addEventListener('click', function () {
+      var count = WM.storage.unarchiveAll();
+      if (count === 0) return;
+      refreshUI();
+      showToast(WM.i18n.t('toast_restored'));
+    });
+    document.getElementById('archiveList').addEventListener('click', function (e) {
+      var btn = e.target.closest('[data-archive-action]');
+      if (!btn) return;
+      var itemId = btn.getAttribute('data-item-id');
+      if (!itemId) return;
+      if (btn.getAttribute('data-archive-action') === 'restore') restoreArchivedItem(itemId);
+      else deleteArchivedItem(itemId);
+    });
     document.getElementById('manageTabsBtn').addEventListener('click', function () {
       WM.render.renderTabsManager(WM.storage.getState(), getCommonHandlers());
       openModal('tabsManagerModal');

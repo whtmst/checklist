@@ -321,6 +321,9 @@
                 title: title,
                 price: price,
                 checked: !!it.checked,
+                archived: !!it.archived,
+                archivedAt: it.archived ? String(it.archivedAt || '') : '',
+                archiveUpdatedAt: String(it.archiveUpdatedAt || ''),
                 priority: String(it.priority || 'medium'),
                 store: String(it.store || WM.CONFIG.STORES[0]),
                 link: WM.utils.sanitizeUrl(it.link),
@@ -457,6 +460,18 @@
       }
 
       if (win && delTs <= wTs) {
+        // Флаг архива сливаем отдельно: позднее переименование на другом устройстве не должно его стирать
+        if (l && r && !!l.item.archived !== !!r.item.archived) {
+          var lArchTs = parseTs(l.item.archiveUpdatedAt);
+          var rArchTs = parseTs(r.item.archiveUpdatedAt);
+          var archWinner = win;
+          if (lArchTs !== rArchTs) {
+            archWinner = lArchTs > rArchTs ? l : r;
+          }
+          win.item.archived = !!archWinner.item.archived;
+          win.item.archivedAt = win.item.archived ? (archWinner.item.archivedAt || '') : '';
+          win.item.archiveUpdatedAt = archWinner.item.archiveUpdatedAt || '';
+        }
         winningItemPlacement[id] = win;
       }
     });
@@ -660,6 +675,7 @@
 
     state.tabs.forEach(function (tab) {
       tab.items.forEach(function (it) {
+        if (it.archived) return;
         totalItemsCount++;
         if (it.checked) checkedItemsCount++;
         if (bundledItemSet[it.id]) return;
@@ -757,6 +773,9 @@
       title: it.title,
       price: it.price,
       checked: it.checked,
+      archived: forceNewId ? false : !!it.archived,
+      archivedAt: forceNewId ? '' : String(it.archivedAt || ''),
+      archiveUpdatedAt: forceNewId ? '' : String(it.archiveUpdatedAt || ''),
       priority: it.priority,
       store: it.store,
       link: it.link,
@@ -777,12 +796,14 @@
     var plannedTotal = 0;
     var plannedCash = 0;
     var plannedCredit = 0;
-    var totalItemsCount = tab.items.length;
+    var totalItemsCount = 0;
     var checkedItemsCount = 0;
 
     var tabItemSet = {};
     tab.items.forEach(function (it) {
       tabItemSet[it.id] = it;
+      if (it.archived) return;
+      totalItemsCount++;
       if (it.checked) checkedItemsCount++;
     });
 
@@ -792,6 +813,7 @@
     });
 
     tab.items.forEach(function (it) {
+      if (it.archived) return;
       if (bundledItemSet[it.id]) return;
       plannedTotal += it.price;
       plannedCash += it.price;
@@ -1481,6 +1503,9 @@
         title: payload.title.trim(),
         price: WM.utils.toNumber(payload.price),
         checked: !!payload.checked,
+        archived: false,
+        archivedAt: '',
+        archiveUpdatedAt: '',
         priority: payload.priority || 'medium',
         store: payload.store || WM.CONFIG.STORES[0],
         link: WM.utils.sanitizeUrl(payload.link),
@@ -1507,6 +1532,63 @@
         b.updatedAt = ts;
       }
       persist(false, false);
+    },
+
+    archiveItem: function (itemId) {
+      var found = findItemAcrossTabs(itemId);
+      if (!found || found.item.archived) return false;
+      var ts = nowIso();
+      found.item.archived = true;
+      found.item.archivedAt = ts;
+      found.item.archiveUpdatedAt = ts;
+      found.item.updatedAt = ts;
+      persist(false, false);
+      return true;
+    },
+
+    unarchiveItem: function (itemId) {
+      var found = findItemAcrossTabs(itemId);
+      if (!found || !found.item.archived) return false;
+      found.item.archived = false;
+      found.item.archivedAt = '';
+      found.item.archiveUpdatedAt = nowIso();
+      found.item.updatedAt = found.item.archiveUpdatedAt;
+      persist(false, false);
+      return true;
+    },
+
+    archiveCheckedItems: function () {
+      var count = 0;
+      var ts = nowIso();
+      state.tabs.forEach(function (tab) {
+        tab.items.forEach(function (it) {
+          if (!it.checked || it.archived) return;
+          it.archived = true;
+          it.archivedAt = ts;
+          it.archiveUpdatedAt = ts;
+          it.updatedAt = ts;
+          count++;
+        });
+      });
+      if (count > 0) persist(false, false);
+      return count;
+    },
+
+    unarchiveAll: function () {
+      var count = 0;
+      var ts = nowIso();
+      state.tabs.forEach(function (tab) {
+        tab.items.forEach(function (it) {
+          if (!it.archived) return;
+          it.archived = false;
+          it.archivedAt = '';
+          it.archiveUpdatedAt = ts;
+          it.updatedAt = ts;
+          count++;
+        });
+      });
+      if (count > 0) persist(false, false);
+      return count;
     },
 
     deleteItem: function (itemId) {

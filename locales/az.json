@@ -540,5 +540,20 @@
   "ninja_rates_term": "{m} ay",
   "ninja_rates_reset": "Standartlara qaytar",
   "toast_ninja_rates_saved": "Ninja faizləri yadda saxlanıldı",
-  "toast_ninja_rates_reset": "Ninja faizləri sıfırlandı"
+  "toast_ninja_rates_reset": "Ninja faizləri sıfırlandı",
+  "archive_title": "Arxiv",
+  "archive_empty": "Arxivdə hələ mövqe yoxdur.",
+  "archive_filter_tab": "Tab",
+  "archive_in_credit": "Kreditdə",
+  "archive_btn_archive_all": "Alınmışların hamısını arxivə göndər ({n})",
+  "archive_restore": "Bərpa et",
+  "archive_restore_all": "Hamısını bərpa et",
+  "archive_delete_forever": "Birdəfəlik sil",
+  "archive_badge": "Arxivdə",
+  "toast_archived": "Mövqe arxivə göndərildi",
+  "toast_restored": "Mövqe bərpa edildi",
+  "confirm_delete_archived": "Bu arxiv mövqeyi birdəfəlik silinsin?",
+  "confirm_delete_archived_credit": "Bu mövqe «{name}» kreditinə daxildir. Birdəfəlik silinsin? Əgər son mövqedirsə, kredit və cədvəl də silinəcək.",
+  "tip_archive": "Arxivə göndər",
+  "tip_unarchive": "Arxivdən bərpa et"
 }

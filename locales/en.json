@@ -540,5 +540,20 @@
   "ninja_rates_term": "{m} mo.",
   "ninja_rates_reset": "Reset defaults",
   "toast_ninja_rates_saved": "Ninja rates saved",
-  "toast_ninja_rates_reset": "Ninja rates reset"
+  "toast_ninja_rates_reset": "Ninja rates reset",
+  "archive_title": "Archive",
+  "archive_empty": "Nothing is archived yet.",
+  "archive_filter_tab": "Tab",
+  "archive_in_credit": "In credit",
+  "archive_btn_archive_all": "Archive all bought ({n})",
+  "archive_restore": "Restore",
+  "archive_restore_all": "Restore all",
+  "archive_delete_forever": "Delete forever",
+  "archive_badge": "Archived",
+  "toast_archived": "Item archived",
+  "toast_restored": "Item restored",
+  "confirm_delete_archived": "Delete this archived item forever?",
+  "confirm_delete_archived_credit": "This item is part of the credit \"{name}\". Delete it forever? If it is the last item, the credit and its schedule will be deleted too.",
+  "tip_archive": "Archive",
+  "tip_unarchive": "Restore from archive"
 }

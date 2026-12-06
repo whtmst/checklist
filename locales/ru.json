@@ -540,5 +540,20 @@
   "ninja_rates_term": "{m} мес.",
   "ninja_rates_reset": "Сбросить по умолчанию",
   "toast_ninja_rates_saved": "Проценты Ninja сохранены",
-  "toast_ninja_rates_reset": "Проценты Ninja сброшены"
+  "toast_ninja_rates_reset": "Проценты Ninja сброшены",
+  "archive_title": "Архив",
+  "archive_empty": "В архиве пока нет позиций.",
+  "archive_filter_tab": "Вкладка",
+  "archive_in_credit": "В кредите",
+  "archive_btn_archive_all": "В архив всё купленное ({n})",
+  "archive_restore": "Восстановить",
+  "archive_restore_all": "Восстановить всё",
+  "archive_delete_forever": "Удалить навсегда",
+  "archive_badge": "В архиве",
+  "toast_archived": "Позиция отправлена в архив",
+  "toast_restored": "Позиция восстановлена",
+  "confirm_delete_archived": "Удалить эту архивную позицию навсегда?",
+  "confirm_delete_archived_credit": "Эта позиция входит в кредит «{name}». Удалить её навсегда? Если это последняя позиция, кредит и график тоже удалятся.",
+  "tip_archive": "В архив",
+  "tip_unarchive": "Восстановить из архива"
 }

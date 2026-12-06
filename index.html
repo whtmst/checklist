@@ -79,6 +79,9 @@
       </div>
       <div class="tabs-divider" aria-hidden="true"></div>
       <div class="tabs-controls">
+        <button type="button" class="btn btn-ghost btn-sm" id="archiveBtn" data-i18n-title="archive_title" title="Archive" aria-label="Archive">
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="5" rx="1"/><path d="M4 9v10a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9"/><path d="M10 13h4"/></svg>
+        </button>
         <button type="button" class="btn btn-ghost btn-sm" id="manageTabsBtn" data-i18n-title="nav_manage_tabs_title" title="Manage tabs (create, reorder, edit)">•••</button>
       </div>
     </nav>
@@ -183,6 +186,9 @@
           </button>
           <button type="button" class="btn btn-ghost btn-sm btn-icon" id="drawerPrintBtn" data-i18n-title="tip_print_card" title="Print item card" aria-label="Print item card">
             <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+          </button>
+          <button type="button" class="btn btn-ghost btn-sm btn-icon" id="drawerArchiveBtn" title="Archive item" aria-label="Archive item">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="5" rx="1"/><path d="M4 9v10a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9"/><path d="M10 13h4"/></svg>
           </button>
           <button type="button" class="modal-close" id="closeDrawerBtn" aria-label="Close">✕</button>
         </div>
@@ -319,6 +325,36 @@
         </div>
 
         <div class="global-credits-list" id="globalCreditsList"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- МОДАЛКА: Архив выполненных позиций -->
+  <div class="modal-backdrop" id="archiveModal" aria-hidden="true">
+    <div class="modal-box modal-box--xl" role="dialog" aria-modal="true" aria-labelledby="archiveModalTitle">
+      <div class="modal-header">
+        <div>
+          <div class="section-kicker">ARCHIVE // ALL_TABS</div>
+          <h3 id="archiveModalTitle" data-i18n="archive_title">Archive</h3>
+        </div>
+        <div class="archive-header-right">
+          <span class="archive-count" id="archiveCounter"></span>
+          <button type="button" class="modal-close" data-close-modal="archiveModal" aria-label="Close">✕</button>
+        </div>
+      </div>
+      <div class="modal-form">
+        <div class="credits-toolbar">
+          <div class="archive-filter-row">
+            <label class="form-label" for="archiveTabFilter" data-i18n="archive_filter_tab">Tab</label>
+            <select class="select archive-tab-select" id="archiveTabFilter"></select>
+            <button type="button" class="tab-chip" id="archiveInCreditFilter" data-i18n="archive_in_credit">In credit</button>
+          </div>
+          <button type="button" class="btn btn-secondary btn-sm" id="archiveAllCheckedBtn"></button>
+        </div>
+        <div class="archive-list" id="archiveList"></div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-ghost btn-sm" id="archiveRestoreAllBtn" data-i18n="archive_restore_all">Restore all</button>
+        </div>
       </div>
     </div>
   </div>
