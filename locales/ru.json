@@ -582,6 +582,8 @@
   "toast_trashed": "Перемещено в корзину.",
   "toast_undo": "Отменить",
   "toast_restored_item": "Позиция восстановлена",
+  "toast_restored_item_with_category": "Позиция восстановлена вместе с категорией «{name}»",
+  "toast_restored_item_with_tab": "Позиция восстановлена вместе с вкладкой «{name}»",
   "toast_restored_category": "Категория восстановлена",
   "toast_restored_tab": "Вкладка восстановлена",
   "toast_restored_bundle": "Кредит восстановлен",

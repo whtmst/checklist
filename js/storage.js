@@ -967,6 +967,7 @@
 
   var state = createDefaultState();
   var onChangeListeners = [];
+  var lastRestoreParents = { category: '', tab: '' };
 
   function markDeleted(id) {
     if (!id) return;
@@ -1174,6 +1175,7 @@
       state.tabs.push(restored);
       state.trash = state.trash.filter(function (e) { return trashed.indexOf(e) === -1; });
       removeTombstone(restored.id);
+      lastRestoreParents.tab = restored.name;
       return restored;
     }
     return state.tabs[0] || null;
@@ -1212,6 +1214,7 @@
       state.trash = state.trash.filter(function (e) { return trashed.indexOf(e) === -1; });
       removeTombstone(restoredCat.id);
       tab.updatedAt = nowIso();
+      lastRestoreParents.category = restoredCat.name;
       return restoredCat;
     }
     var created = {
@@ -1329,6 +1332,7 @@
   /* Восстановление одной записи без сохранения: успешная запись сразу убирается из корзины */
   function restoreEntryInternal(entry) {
     if (!entry) return false;
+    lastRestoreParents = { category: '', tab: '' };
     var ok = false;
     if (entry.kind === 'item') ok = restoreItemEntry(entry);
     else if (entry.kind === 'category') ok = restoreCategoryEntry(entry);
@@ -2581,6 +2585,11 @@
       if (!restoreEntryInternal(entry)) return false;
       persist(false, false);
       return true;
+    },
+
+    /* Какие родительские сущности восстановились заодно с последней записью */
+    getLastRestoreInfo: function () {
+      return { category: lastRestoreParents.category, tab: lastRestoreParents.tab };
     },
 
     /* Восстановление всей группы одной операции удаления: оболочки, затем позиции, затем кредиты */

@@ -582,6 +582,8 @@
   "toast_trashed": "Moved to trash.",
   "toast_undo": "Undo",
   "toast_restored_item": "Item restored",
+  "toast_restored_item_with_category": "Item restored together with category \"{name}\"",
+  "toast_restored_item_with_tab": "Item restored together with tab \"{name}\"",
   "toast_restored_category": "Category restored",
   "toast_restored_tab": "Tab restored",
   "toast_restored_bundle": "Credit restored",

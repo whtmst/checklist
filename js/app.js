@@ -1355,6 +1355,17 @@
     if (!entry) return false;
     if (WM.storage.restoreTrashEntry(entry.id)) {
       refreshUI();
+      if (entry.kind === 'item' && WM.storage.getLastRestoreInfo) {
+        var info = WM.storage.getLastRestoreInfo();
+        if (info.category) {
+          showToast(WM.i18n.t('toast_restored_item_with_category', { name: info.category }));
+          return true;
+        }
+        if (info.tab) {
+          showToast(WM.i18n.t('toast_restored_item_with_tab', { name: info.tab }));
+          return true;
+        }
+      }
       showRestoredToast(entry.kind);
       return true;
     }

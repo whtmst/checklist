@@ -582,6 +582,8 @@
   "toast_trashed": "Səbətə köçürüldü.",
   "toast_undo": "Geri qaytar",
   "toast_restored_item": "Mövqe bərpa edildi",
+  "toast_restored_item_with_category": "Mövqe «{name}» kateqoriyası ilə birlikdə bərpa edildi",
+  "toast_restored_item_with_tab": "Mövqe «{name}» vərəqi ilə birlikdə bərpa edildi",
   "toast_restored_category": "Kateqoriya bərpa edildi",
   "toast_restored_tab": "Vərəq bərpa edildi",
   "toast_restored_bundle": "Kredit bərpa edildi",
