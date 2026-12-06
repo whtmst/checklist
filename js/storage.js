@@ -1210,6 +1210,8 @@
     // Одноимённая категория уже есть: дубль не создаём, запись считаем восстановленной
     var nameKey = normalizeName(payload.name);
     if (nameKey && targetTab.categories.some(function (c) { return normalizeName(c.name) === nameKey; })) {
+      removeTombstone(catId);
+      targetTab.updatedAt = nowIso();
       return true;
     }
 
@@ -1235,7 +1237,10 @@
     }
     // Вкладка с таким именем уже есть: дубль не создаём, запись считаем восстановленной
     var nameKey = normalizeName(payload.name);
-    if (nameKey && state.tabs.some(function (t) { return normalizeName(t.name) === nameKey; })) {
+    var sameNameTab = nameKey ? state.tabs.find(function (t) { return normalizeName(t.name) === nameKey; }) : null;
+    if (sameNameTab) {
+      removeTombstone(tabId);
+      sameNameTab.updatedAt = nowIso();
       return true;
     }
 
