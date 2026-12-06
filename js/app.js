@@ -3028,6 +3028,14 @@
       var match = sharedText.match(/https?:\/\/[^\s]+/i);
       if (match) sharedLink = WM.utils.sanitizeUrl(trimSharedUrl(match[0]));
     }
+    // Если название не пришло, пробуем остаток текста без ссылки
+    if (!sharedTitle && sharedText) {
+      var titleGuess = sharedText.replace(/https?:\/\/[^\s]+/gi, ' ').replace(/\s+/g, ' ').trim();
+      titleGuess = titleGuess.replace(/^[\s\-:|·•"'«»\u2013\u2014]+|[\s\-:|·•"'«»\u2013\u2014]+$/g, '');
+      if (titleGuess && titleGuess.length <= 120 && titleGuess.indexOf('\n') === -1) {
+        sharedTitle = titleGuess;
+      }
+    }
     var hasShareParams = params.has('url') || params.has('text') || params.has('title');
 
     var handled = false;

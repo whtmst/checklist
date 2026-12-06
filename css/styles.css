@@ -419,6 +419,12 @@ body.modal-open {
   color: var(--text-muted);
 }
 
+/* Счётчики в панели вкладок чуть ниже оптической середины */
+.tabs-bar .tab-chip-count {
+  position: relative;
+  top: 1px;
+}
+
 .tab-chip.active .tab-chip-count {
   color: var(--accent);
 }
