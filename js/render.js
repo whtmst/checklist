@@ -1386,6 +1386,23 @@
         ctList.appendChild(row);
       });
     }
+
+    // Корзина: срок хранения и счётчик
+    var trashSel = document.getElementById('trashRetentionSelect');
+    if (trashSel) {
+      trashSel.innerHTML = '';
+      WM.storage.getTrashRetentionOptions().forEach(function (n) {
+        var opt = document.createElement('option');
+        opt.value = String(n);
+        opt.textContent = WM.i18n.t('trash_retention_days', { n: n });
+        trashSel.appendChild(opt);
+      });
+      trashSel.value = String(WM.storage.getTrashRetentionDays());
+    }
+    var trashHint = document.getElementById('trashRetentionHint');
+    if (trashHint) trashHint.textContent = WM.i18n.t('trash_retention_hint', { n: WM.storage.getTrashRetentionDays() });
+    var trashCount = document.getElementById('trashCountLabel');
+    if (trashCount) trashCount.textContent = WM.i18n.t('trash_count', { n: WM.storage.getTrashCount() });
   }
 
   /* Модалка архива: сгруппированный список архивных позиций и действия над ними */
@@ -1567,7 +1584,7 @@
     restoreBtn.setAttribute('data-item-id', item.id);
     actions.appendChild(restoreBtn);
 
-    var deleteBtn = el('button', 'btn btn-danger btn-sm', WM.i18n.t('archive_delete_forever'));
+    var deleteBtn = el('button', 'btn btn-secondary btn-sm', WM.i18n.t('archive_to_trash'));
     deleteBtn.type = 'button';
     deleteBtn.setAttribute('data-archive-action', 'delete');
     deleteBtn.setAttribute('data-item-id', item.id);
@@ -1576,6 +1593,126 @@
     row.appendChild(left);
     row.appendChild(actions);
     return row;
+  }
+
+  /* Форма слова по числу: формы из локали через "|". RU - 3 формы, EN - 2, AZ - всегда базовая */
+  function pluralForm(forms, n) {
+    var parts = String(forms || '').split('|');
+    var lang = (WM.i18n && WM.i18n.getLang) ? WM.i18n.getLang() : 'en';
+    if (lang === 'ru') {
+      var mod10 = n % 10;
+      var mod100 = n % 100;
+      if (mod10 === 1 && mod100 !== 11) return parts[0];
+      if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return parts[1] || parts[0];
+      return parts[2] || parts[1] || parts[0];
+    }
+    if (lang === 'en') {
+      return n === 1 ? parts[0] : (parts[1] || parts[0]);
+    }
+    return parts[0];
+  }
+
+  /* Название записи корзины для строки списка */
+  function trashEntryTitle(entry) {
+    if (!entry || !entry.payload) return '';
+    if (entry.kind === 'item') return String(entry.payload.title || '');
+    if (entry.kind === 'category') return String((entry.payload.category && entry.payload.category.name) || '');
+    if (entry.kind === 'tab') return String((entry.payload.tab && entry.payload.tab.name) || '');
+    if (entry.kind === 'bundle') return String(entry.payload.name || '');
+    return '';
+  }
+
+  function trashEntryOrigin(entry) {
+    if (!entry || !entry.origin) return '';
+    var parts = [];
+    if (entry.origin.tabName) parts.push(entry.origin.tabName);
+    if (entry.origin.categoryName) parts.push(entry.origin.categoryName);
+    return parts.join(' · ');
+  }
+
+  /* Модалка корзины: фильтр по типу, восстановление и окончательное удаление */
+  function renderTrashModal(state, kindFilter) {
+    var tr = WM.i18n.t;
+    var filter = kindFilter || 'all';
+
+    document.querySelectorAll('[data-trash-filter]').forEach(function (chip) {
+      chip.classList.toggle('active', chip.getAttribute('data-trash-filter') === filter);
+    });
+
+    var entries = (state.trash || []).filter(function (entry) {
+      return filter === 'all' || entry.kind === filter;
+    }).sort(function (a, b) {
+      return (Date.parse(b.deletedAt || '') || 0) - (Date.parse(a.deletedAt || '') || 0);
+    });
+
+    // Счётчик по типам, только ненулевые: "Корзина - 5 позиций · 2 категории"
+    var counter = document.getElementById('trashCounter');
+    if (counter) {
+      var counts = { item: 0, category: 0, tab: 0, bundle: 0 };
+      (state.trash || []).forEach(function (entry) {
+        if (counts[entry.kind] !== undefined) counts[entry.kind]++;
+      });
+      var countParts = [];
+      ['item', 'category', 'tab', 'bundle'].forEach(function (kind) {
+        if (!counts[kind]) return;
+        countParts.push(counts[kind] + ' ' + pluralForm(tr('trash_counter_' + kind), counts[kind]));
+      });
+      counter.textContent = countParts.length ? '- ' + countParts.join(' · ') : '';
+    }
+
+    var retention = document.getElementById('trashRetentionNote');
+    if (retention) retention.textContent = tr('trash_retention_hint', { n: WM.storage.getTrashRetentionDays() });
+
+    var emptyBtn = document.getElementById('trashEmptyBtn');
+    if (emptyBtn) {
+      emptyBtn.textContent = filter === 'all' ? tr('trash_clear_all') : tr('trash_clear_selected');
+      emptyBtn.disabled = entries.length === 0;
+    }
+
+    var list = document.getElementById('trashList');
+    if (!list) return;
+    list.innerHTML = '';
+
+    if (entries.length === 0) {
+      var empty = el('div', 'empty-state');
+      empty.appendChild(el('p', '', tr('trash_empty')));
+      list.appendChild(empty);
+      return;
+    }
+
+    entries.forEach(function (entry) {
+      var row = el('div', 'pref-row archive-row');
+
+      var left = el('div', 'pref-row-left archive-row-main');
+      left.appendChild(el('div', 'archive-row-title', trashEntryTitle(entry)));
+
+      var badges = el('div', 'item-badges');
+      badges.appendChild(el('span', 'badge badge-note-hint', tr('trash_kind_' + entry.kind)));
+      var originText = trashEntryOrigin(entry);
+      if (originText) badges.appendChild(el('span', 'badge badge-store', tr('trash_from', { place: originText })));
+      var dateStr = String(entry.deletedAt || '').slice(0, 10);
+      if (/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) {
+        badges.appendChild(el('span', 'badge badge-note-hint', WM.utils.formatDateRu(dateStr)));
+      }
+      left.appendChild(badges);
+
+      var actions = el('div', 'pref-row-actions');
+      var restoreBtn = el('button', 'btn btn-ghost btn-sm', tr('trash_restore'));
+      restoreBtn.type = 'button';
+      restoreBtn.setAttribute('data-trash-action', 'restore');
+      restoreBtn.setAttribute('data-trash-id', entry.id);
+      actions.appendChild(restoreBtn);
+
+      var purgeBtn = el('button', 'btn btn-danger btn-sm', tr('trash_delete_forever'));
+      purgeBtn.type = 'button';
+      purgeBtn.setAttribute('data-trash-action', 'purge');
+      purgeBtn.setAttribute('data-trash-id', entry.id);
+      actions.appendChild(purgeBtn);
+
+      row.appendChild(left);
+      row.appendChild(actions);
+      list.appendChild(row);
+    });
   }
 
   WM.render = {
@@ -1622,6 +1759,7 @@
     renderCategoriesManager: renderCategoriesManager,
     renderGlobalSearch: renderGlobalSearch,
     renderArchiveModal: renderArchiveModal,
+    renderTrashModal: renderTrashModal,
     renderGeneralSettings: renderGeneralSettings,
     renderDonateLinks: renderDonateLinks
   };

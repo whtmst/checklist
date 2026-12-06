@@ -22,6 +22,7 @@
   var BACKUP_SNOOZE_KEY = 'wm_checklist_backup_snooze_v1';
 
   var creditsTypeFilter = 'all';
+  var trashKindFilter = 'all';
   var archiveTabFilter = '__all__';
   var archiveStatusFilter = '';
   var archivePayFilter = '';
@@ -303,14 +304,42 @@
     return true;
   }
 
-  function showToast(message) {
+  function hideToast() {
     var node = document.getElementById('toast');
-    node.textContent = message;
+    if (node) node.classList.remove('show');
+    if (toastTimer) {
+      clearTimeout(toastTimer);
+      toastTimer = null;
+    }
+  }
+
+  /* Тост с необязательной кнопкой действия (отмена удаления) на 5 секунд */
+  function showToast(message, actionLabel, actionFn) {
+    var node = document.getElementById('toast');
+    if (!node) return;
+    node.innerHTML = '';
+    var text = document.createElement('span');
+    text.className = 'toast-message';
+    text.textContent = message;
+    node.appendChild(text);
+
+    var hasAction = !!(actionLabel && typeof actionFn === 'function');
+    if (hasAction) {
+      var actionBtn = document.createElement('button');
+      actionBtn.type = 'button';
+      actionBtn.className = 'toast-action';
+      actionBtn.textContent = actionLabel;
+      actionBtn.addEventListener('click', function () {
+        hideToast();
+        actionFn();
+      });
+      node.appendChild(actionBtn);
+    }
+
+    node.classList.toggle('has-action', hasAction);
     node.classList.add('show');
     if (toastTimer) clearTimeout(toastTimer);
-    toastTimer = setTimeout(function () {
-      node.classList.remove('show');
-    }, 2800);
+    toastTimer = setTimeout(hideToast, hasAction ? 5000 : 2800);
   }
 
   function setSyncStatus(level, label) {
@@ -631,6 +660,9 @@
     }
     if (isModalOpen('archiveModal')) {
       refreshArchiveModal();
+    }
+    if (isModalOpen('trashModal')) {
+      refreshTrashModal();
     }
     if (isModalOpen('tabsManagerModal')) {
       WM.render.renderTabsManager(WM.storage.getState(), handlers);
@@ -1233,13 +1265,110 @@
       ? WM.i18n.t('confirm_delete_archived_credit', { name: bundle.name })
       : WM.i18n.t('confirm_delete_archived');
     if (!confirm(question)) return;
-    if (found.item && WM.photos) {
-      WM.photos.deleteItemPhotos(found.item);
-    }
-    WM.storage.deleteItem(itemId);
+    var entry = WM.storage.moveItemToTrash(itemId);
     if (viewingItemId === itemId) closeItemDrawer();
     refreshUI();
-    showToast(WM.i18n.t('toast_item_deleted'));
+    showTrashUndo(entry);
+  }
+
+  /* ---------- Корзина ---------- */
+
+  function collectPhotoRefsFromTrashEntries(entries) {
+    var refs = [];
+    (entries || []).forEach(function (entry) {
+      if (!entry || !entry.payload) return;
+      var items = [];
+      if (entry.kind === 'item') items = [entry.payload];
+      else if (entry.kind === 'category') items = entry.payload.items || [];
+      else if (entry.kind === 'tab' && entry.payload.tab) items = entry.payload.tab.items || [];
+      items.forEach(function (it) {
+        (it && Array.isArray(it.images) ? it.images : []).forEach(function (u) { if (u) refs.push(u); });
+      });
+    });
+    return refs;
+  }
+
+  function collectRemainingPhotoRefs() {
+    var refs = [];
+    var st = WM.storage.getState();
+    (st.tabs || []).forEach(function (t) {
+      (t.items || []).forEach(function (it) {
+        (it.images || []).forEach(function (u) { if (u) refs.push(u); });
+      });
+    });
+    return refs.concat(collectPhotoRefsFromTrashEntries(st.trash || []));
+  }
+
+  /* Фото Dropbox удаляются только при окончательной очистке корзины.
+     Если Dropbox отключён, ссылки уходят в очередь и удалятся после подключения */
+  function deleteTrashPhotos(removedRefs) {
+    if (!WM.photos || !removedRefs || removedRefs.length === 0) return;
+    if (WM.sync && WM.sync.canUploadPhotos()) {
+      WM.photos.deletePhotosAndEmptyFolders(removedRefs, collectRemainingPhotoRefs());
+      WM.photos.processPendingPhotoDeletes(collectRemainingPhotoRefs());
+    } else {
+      WM.photos.queuePhotoDeletes(removedRefs);
+    }
+  }
+
+  /* Тост восстановления по типу записи */
+  function showRestoredToast(kind) {
+    var key = 'toast_restored_' + kind;
+    showToast(WM.i18n.t(key));
+  }
+
+  /* Восстановление с тостом по результату: кредит без живых позиций объясняем пользователю */
+  function tryRestoreTrashEntry(entry) {
+    if (!entry) return false;
+    if (WM.storage.restoreTrashEntry(entry.id)) {
+      refreshUI();
+      showRestoredToast(entry.kind);
+      return true;
+    }
+    if (entry.kind === 'bundle') {
+      refreshUI();
+      showToast(WM.i18n.t('toast_bundle_restore_failed'));
+    }
+    return false;
+  }
+
+  function showTrashUndo(entry) {
+    if (!entry) return;
+    showToast(WM.i18n.t('toast_trashed'), WM.i18n.t('toast_undo'), function () {
+      tryRestoreTrashEntry(entry);
+    });
+  }
+
+  function getTrashHandlers() {
+    return {
+      onRestoreTrash: function (entryId) {
+        var entry = WM.storage.getTrash().find(function (t) { return t.id === entryId; });
+        tryRestoreTrashEntry(entry);
+      },
+      onPurgeTrash: function (entryId) {
+        if (!confirm(WM.i18n.t('confirm_delete_forever'))) return;
+        var refs = WM.storage.purgeTrashEntry(entryId);
+        deleteTrashPhotos(refs);
+        refreshUI();
+      },
+      onEmptyTrash: function () {
+        var isAll = trashKindFilter === 'all';
+        if (!confirm(WM.i18n.t(isAll ? 'confirm_empty_trash' : 'confirm_empty_trash_filtered'))) return;
+        var refs = WM.storage.emptyTrash(isAll ? null : [trashKindFilter]);
+        deleteTrashPhotos(refs);
+        refreshUI();
+      }
+    };
+  }
+
+  function refreshTrashModal() {
+    WM.render.renderTrashModal(WM.storage.getState(), trashKindFilter);
+  }
+
+  function openTrashModal() {
+    trashKindFilter = 'all';
+    refreshTrashModal();
+    openModal('trashModal');
   }
 
   function openCategoryModal(catId) {
@@ -1801,6 +1930,33 @@
       if (btn.getAttribute('data-archive-action') === 'restore') restoreArchivedItem(itemId);
       else deleteArchivedItem(itemId);
     });
+
+    // Корзина: открытие, фильтр, срок хранения и действия со строками
+    document.getElementById('openTrashBtn').addEventListener('click', openTrashModal);
+    document.getElementById('trashRetentionSelect').addEventListener('change', function (e) {
+      WM.storage.setTrashRetentionDays(e.target.value);
+      // Новый срок применяется сразу: чистим просроченное без перезагрузки
+      deleteTrashPhotos(WM.storage.purgeExpiredTrash());
+      refreshUI();
+    });
+    document.getElementById('trashFilterChips').addEventListener('click', function (e) {
+      var chip = e.target.closest('[data-trash-filter]');
+      if (!chip) return;
+      trashKindFilter = chip.getAttribute('data-trash-filter');
+      refreshTrashModal();
+    });
+    document.getElementById('trashEmptyBtn').addEventListener('click', function () {
+      getTrashHandlers().onEmptyTrash();
+    });
+    document.getElementById('trashList').addEventListener('click', function (e) {
+      var btn = e.target.closest('[data-trash-action]');
+      if (!btn) return;
+      var entryId = btn.getAttribute('data-trash-id');
+      if (!entryId) return;
+      var trashHandlers = getTrashHandlers();
+      if (btn.getAttribute('data-trash-action') === 'restore') trashHandlers.onRestoreTrash(entryId);
+      else trashHandlers.onPurgeTrash(entryId);
+    });
     document.getElementById('manageTabsBtn').addEventListener('click', function () {
       WM.render.renderTabsManager(WM.storage.getState(), getCommonHandlers());
       openModal('tabsManagerModal');
@@ -2189,15 +2345,11 @@
       var id = document.getElementById('itemIdInput').value;
       if (!id) return;
       if (confirm(WM.i18n.t('confirm_delete_item'))) {
-        var found = WM.storage.findItemAcrossTabs(id);
-        if (found && found.item && WM.photos) {
-          WM.photos.deleteItemPhotos(found.item);
-        }
-        WM.storage.deleteItem(id);
+        var entry = WM.storage.moveItemToTrash(id);
         closeModal('itemModal');
         if (viewingItemId === id) closeItemDrawer();
         refreshUI();
-        showToast(WM.i18n.t('toast_item_deleted'));
+        showTrashUndo(entry);
       }
     });
 
@@ -2255,10 +2407,10 @@
       var id = document.getElementById('bundleIdInput').value;
       if (!id) return;
       if (confirm(WM.i18n.t('confirm_delete_bundle'))) {
-        WM.storage.deleteCreditBundle(id);
+        var entry = WM.storage.moveBundleToTrash(id);
         closeModal('bundleModal');
         refreshUI();
-        showToast(WM.i18n.t('toast_credit_deleted'));
+        showTrashUndo(entry);
       }
     });
 
@@ -2300,15 +2452,10 @@
       var id = document.getElementById('categoryIdInput').value;
       if (!id) return;
       if (confirm(WM.i18n.t('confirm_delete_cat'))) {
-        var tab = WM.storage.getActiveTab();
-        if (tab && WM.photos && WM.photos.deleteItemsPhotos) {
-          var catItems = (tab.items || []).filter(function (it) { return it.categoryId === id; });
-          WM.photos.deleteItemsPhotos(catItems);
-        }
-        WM.storage.deleteCategory(id);
+        var entry = WM.storage.moveCategoryToTrash(id);
         closeModal('categoryModal');
         refreshUI();
-        showToast(WM.i18n.t('toast_cat_deleted'));
+        showTrashUndo(entry);
       }
     });
 
@@ -2339,16 +2486,11 @@
       var id = document.getElementById('tabIdInput').value;
       if (!id) return;
       if (confirm(WM.i18n.t('confirm_delete_tab'))) {
-        var st = WM.storage.getState();
-        var targetTab = (st.tabs || []).find(function (t) { return t.id === id; });
-        if (targetTab && WM.photos && WM.photos.deleteItemsPhotos) {
-          WM.photos.deleteItemsPhotos(targetTab.items || []);
-        }
-        WM.storage.deleteTab(id);
+        var entry = WM.storage.moveTabToTrash(id);
         closeModal('tabModal');
         resetFilters(false);
         refreshUI();
-        showToast(WM.i18n.t('toast_tab_deleted'));
+        showTrashUndo(entry);
       }
     });
 
@@ -2598,12 +2740,9 @@
 
     document.getElementById('clearAllDataBtn').addEventListener('click', function () {
       if (confirm(WM.i18n.t('confirm_clear_all'))) {
-        if (WM.photos && WM.photos.deleteItemsPhotos) {
-          var allItems = [];
-          (WM.storage.getState().tabs || []).forEach(function (t) {
-            allItems = allItems.concat(t.items || []);
-          });
-          WM.photos.deleteItemsPhotos(allItems);
+        if (WM.photos && WM.photos.deletePhotosAndEmptyFolders) {
+          // Чистим всё вместе с корзиной: собираем фото из живых вкладок и записей корзины
+          WM.photos.deletePhotosAndEmptyFolders(collectRemainingPhotoRefs(), []);
         }
         WM.storage.resetAll();
         closeItemDrawer();
@@ -2630,6 +2769,13 @@
     WM.storage.onChange(function () {
       WM.sync.scheduleAutoPush(setSyncStatus);
     });
+
+    // Автоочистка корзины по сроку: фото Dropbox удаляются только здесь
+    deleteTrashPhotos(WM.storage.purgeExpiredTrash());
+    // Очередь удаления фото, оставшаяся с прошлого запуска без Dropbox
+    if (WM.photos && WM.sync.canUploadPhotos()) {
+      WM.photos.processPendingPhotoDeletes(collectRemainingPhotoRefs());
+    }
 
     bindEvents();
     initTabsHorizontalScroll();

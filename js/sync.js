@@ -676,7 +676,7 @@
 
   async function deleteDropboxPath(path) {
     var accessToken = await ensureDropboxAccessToken();
-    await fetch('https://api.dropboxapi.com/2/files/delete_v2', {
+    var res = await fetch('https://api.dropboxapi.com/2/files/delete_v2', {
       method: 'POST',
       headers: {
         'Authorization': 'Bearer ' + accessToken,
@@ -684,6 +684,12 @@
       },
       body: JSON.stringify({ path: path })
     });
+    // 409/404 - файла уже нет, это не ошибка удаления
+    if (res.status === 409 || res.status === 404) return res;
+    if (!res.ok) {
+      throw new Error(WM.i18n.t('err_dbx_api', { status: res.status }));
+    }
+    return res;
   }
 
   /* ===================== ЕДИНЫЙ ФАСАД PUSH / PULL / AUTO-SYNC ===================== */

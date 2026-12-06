@@ -787,6 +787,26 @@
             <button type="button" class="btn btn-secondary btn-sm" id="addCreditTypePrefBtn" data-i18n="btn_add">+ Add</button>
           </div>
         </div>
+
+        <div class="sync-divider"></div>
+
+        <div class="sync-panel">
+          <div class="section-kicker" data-i18n="trash_title">Trash</div>
+          <p class="form-hint" id="trashRetentionHint"></p>
+          <div class="form-row-2">
+            <div class="form-group">
+              <label class="form-label" for="trashRetentionSelect" data-i18n="trash_retention_label">Keep deleted items</label>
+              <select class="select" id="trashRetentionSelect"></select>
+            </div>
+            <div class="form-group">
+              <label class="form-label" data-i18n="trash_title">Trash</label>
+              <div class="input-with-btn">
+                <span class="mono-pill" id="trashCountLabel"></span>
+                <button type="button" class="btn btn-secondary btn-sm" id="openTrashBtn" data-i18n="trash_open">Open trash</button>
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
 
       <!-- ВКЛАДКА 2: СИНХРОНИЗАЦИЯ И БЭКАП -->
@@ -965,6 +985,36 @@
           <p class="form-hint" data-i18n="about_donate_desc">WM_CHECKLIST is completely free with no ads or subscriptions. If it saves you time or money, you can thank the author here:</p>
           <div class="donate-links-grid" id="aboutDonateLinks"></div>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- МОДАЛКА: Корзина удалённых сущностей (после настроек, чтобы открываться поверх них) -->
+  <div class="modal-backdrop" id="trashModal" aria-hidden="true">
+    <div class="modal-box modal-box--xl" role="dialog" aria-modal="true" aria-labelledby="trashModalTitle">
+      <div class="modal-header">
+        <div class="archive-title-wrap">
+          <div class="section-kicker">TRASH // ALL_TABS</div>
+          <div class="archive-title-row">
+            <h3 id="trashModalTitle" data-i18n="trash_title">Trash</h3>
+            <span class="archive-count" id="trashCounter"></span>
+          </div>
+        </div>
+        <button type="button" class="modal-close" data-close-modal="trashModal" aria-label="Close">✕</button>
+      </div>
+      <div class="modal-form">
+        <div class="archive-filter-row">
+          <div class="archive-filter-chips" id="trashFilterChips">
+            <button type="button" class="tab-chip active" data-trash-filter="all" data-i18n="trash_filter_all">All</button>
+            <button type="button" class="tab-chip" data-trash-filter="item" data-i18n="trash_kind_item">Items</button>
+            <button type="button" class="tab-chip" data-trash-filter="category" data-i18n="trash_kind_category">Categories</button>
+            <button type="button" class="tab-chip" data-trash-filter="tab" data-i18n="trash_kind_tab">Tabs</button>
+            <button type="button" class="tab-chip" data-trash-filter="bundle" data-i18n="trash_kind_bundle">Credits</button>
+          </div>
+          <button type="button" class="btn btn-danger btn-sm" id="trashEmptyBtn" data-i18n="trash_clear_all">Empty trash</button>
+        </div>
+        <div class="archive-totals" id="trashRetentionNote"></div>
+        <div class="archive-list" id="trashList"></div>
       </div>
     </div>
   </div>

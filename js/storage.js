@@ -6,6 +6,10 @@
 
   var WM = (global.WMChecklist = global.WMChecklist || {});
   var TOMBSTONE_TTL_MS = 90 * 24 * 60 * 60 * 1000; // 90 дней
+  var TRASH_RETENTION_DAYS = [7, 14, 30, 90, 180, 365];
+  var TRASH_RETENTION_DEFAULT = 30;
+  var DAY_MS = 24 * 60 * 60 * 1000;
+  var TRASH_PURGED_TTL_MS = Math.max.apply(null, TRASH_RETENTION_DAYS) * DAY_MS + TOMBSTONE_TTL_MS;
 
   function nowIso() {
     return new Date().toISOString();
@@ -56,7 +60,8 @@
       stores: createDefaultStores(),
       hiddenCreditTypes: [],
       customCreditTypes: [],
-      ninjaRates: createDefaultNinjaRates()
+      ninjaRates: createDefaultNinjaRates(),
+      trashRetentionDays: TRASH_RETENTION_DEFAULT
     };
   }
 
@@ -158,6 +163,9 @@
 
     var allowedDays = [0, 7, 14, 30];
     var remDays = allowedDays.indexOf(Number(p.backupReminderDays)) !== -1 ? Number(p.backupReminderDays) : 14;
+    var trashDays = TRASH_RETENTION_DAYS.indexOf(Number(p.trashRetentionDays)) !== -1
+      ? Number(p.trashRetentionDays)
+      : TRASH_RETENTION_DEFAULT;
 
     return {
       currency: currency,
@@ -165,7 +173,8 @@
       stores: stores,
       hiddenCreditTypes: hiddenCreditTypes,
       customCreditTypes: customCreditTypes,
-      ninjaRates: sanitizeNinjaRates(p.ninjaRates)
+      ninjaRates: sanitizeNinjaRates(p.ninjaRates),
+      trashRetentionDays: trashDays
     };
   }
 
@@ -192,6 +201,9 @@
       monthlyIncome: 0,
       prefs: createDefaultPrefs(),
       deleted: {},
+      trash: [],
+      trashPurged: {},
+      trashClearedAt: '',
       creditBundles: [],
       tabs: [mainTab]
     };
@@ -217,17 +229,86 @@
     return allowed.indexOf(val) !== -1 ? val : 'installment';
   }
 
-  function sanitizeDeleted(rawDel) {
+  /* Tombstone живёт 90 дней, но пока сущность лежит в корзине (до 365 дней), его нельзя терять */
+  function sanitizeDeleted(rawDel, protectedIds) {
     var res = {};
     if (!rawDel || typeof rawDel !== 'object') return res;
     var cutoff = Date.now() - TOMBSTONE_TTL_MS;
     Object.keys(rawDel).forEach(function (id) {
       var ts = parseTs(rawDel[id]);
-      if (ts > cutoff) {
+      if (ts > cutoff || (protectedIds && protectedIds[id])) {
         res[String(id)] = String(rawDel[id]);
       }
     });
     return res;
+  }
+
+  /* Все ID, которые хранит корзина: сама сущность и вложенные категории/позиции */
+  function collectTrashIds(entries) {
+    var ids = {};
+    (entries || []).forEach(function (entry) {
+      if (!entry) return;
+      if (entry.entityId) ids[entry.entityId] = true;
+      if (entry.kind === 'category') {
+        (entry.payload.items || []).forEach(function (it) { if (it && it.id) ids[it.id] = true; });
+      } else if (entry.kind === 'tab' && entry.payload.tab) {
+        (entry.payload.tab.categories || []).forEach(function (c) { if (c && c.id) ids[c.id] = true; });
+        (entry.payload.tab.items || []).forEach(function (it) { if (it && it.id) ids[it.id] = true; });
+      }
+    });
+    return ids;
+  }
+
+  /* Отметки очистки нужны не дольше максимального срока корзины плюс TTL tombstone */
+  function sanitizeTrashPurged(raw) {
+    var res = {};
+    if (!raw || typeof raw !== 'object') return res;
+    var cutoff = Date.now() - TRASH_PURGED_TTL_MS;
+    Object.keys(raw).forEach(function (key) {
+      var ts = String(raw[key] || '');
+      if (parseTs(ts) > cutoff) res[String(key)] = ts;
+    });
+    return res;
+  }
+
+  function sanitizeTrash(rawTrash) {
+    var out = [];
+    if (!Array.isArray(rawTrash)) return out;
+    var seen = {};
+    rawTrash.forEach(function (entry) {
+      if (!entry || typeof entry !== 'object') return;
+      var kind = ['item', 'category', 'tab', 'bundle'].indexOf(entry.kind) !== -1 ? entry.kind : '';
+      var entityId = String(entry.entityId || '');
+      var payload = entry.payload;
+      if (!kind || !entityId || !payload || typeof payload !== 'object') return;
+
+      // Проверяем форму снимка, чтобы битая запись не ломала восстановление
+      if (kind === 'item' && !payload.id) return;
+      if (kind === 'category' && (!payload.category || !Array.isArray(payload.items))) return;
+      if (kind === 'tab' && (!payload.tab || !Array.isArray(payload.tab.categories) || !Array.isArray(payload.tab.items))) return;
+      if (kind === 'bundle' && !payload.id) return;
+
+      var key = kind + ':' + entityId;
+      if (seen[key]) return;
+      seen[key] = true;
+
+      var origin = (entry.origin && typeof entry.origin === 'object') ? entry.origin : {};
+      out.push({
+        id: String(entry.id || WM.utils.uid('trash')),
+        kind: kind,
+        entityId: entityId,
+        deletedAt: String(entry.deletedAt || nowIso()),
+        origin: {
+          tabId: String(origin.tabId || ''),
+          categoryId: String(origin.categoryId || ''),
+          tabName: String(origin.tabName || ''),
+          categoryName: String(origin.categoryName || '')
+        },
+        payload: payload,
+        previousBundleId: String(entry.previousBundleId || '')
+      });
+    });
+    return out;
   }
 
   function sanitizeBundle(b, fallbackTs) {
@@ -356,6 +437,7 @@
 
     var isAllTab = raw.activeTabId === WM.CONFIG.ALL_TAB_ID;
     var activeExists = isAllTab || tabs.some(function (t) { return t.id === raw.activeTabId; });
+    var trash = sanitizeTrash(raw.trash);
     return {
       version: 4,
       updatedAt: fallbackTs,
@@ -364,7 +446,10 @@
       cardLimit: WM.utils.toNumber(raw.cardLimit),
       monthlyIncome: WM.utils.toNumber(raw.monthlyIncome),
       prefs: sanitizePrefs(raw.prefs, tabs, globalBundles),
-      deleted: sanitizeDeleted(raw.deleted),
+      deleted: sanitizeDeleted(raw.deleted, collectTrashIds(trash)),
+      trash: trash,
+      trashPurged: sanitizeTrashPurged(raw.trashPurged),
+      trashClearedAt: String(raw.trashClearedAt || ''),
       creditBundles: globalBundles,
       tabs: tabs
     };
@@ -410,6 +495,32 @@
     });
 
     return result;
+  }
+
+  /* Слияние корзины: одна запись на сущность, побеждает более новый deletedAt,
+     при равном времени - лексикографически больший id записи, чтобы все устройства сошлись к одному снимку */
+  function mergeTrashArrays(localTrash, remoteTrash) {
+    var map = {};
+    function add(entry) {
+      var key = entry.kind + ':' + entry.entityId;
+      var current = map[key];
+      if (!current) {
+        map[key] = entry;
+        return;
+      }
+      var newTs = parseTs(entry.deletedAt);
+      var curTs = parseTs(current.deletedAt);
+      if (newTs > curTs || (newTs === curTs && String(entry.id) > String(current.id))) {
+        map[key] = entry;
+      }
+    }
+    (Array.isArray(localTrash) ? localTrash : []).forEach(add);
+    (Array.isArray(remoteTrash) ? remoteTrash : []).forEach(add);
+    return Object.keys(map).map(function (key) { return map[key]; }).sort(function (a, b) {
+      var diff = parseTs(b.deletedAt) - parseTs(a.deletedAt);
+      if (diff !== 0) return diff;
+      return String(a.id) < String(b.id) ? -1 : (String(a.id) > String(b.id) ? 1 : 0);
+    });
   }
 
   function mergeStates(localRaw, remoteRaw) {
@@ -481,6 +592,28 @@
     var remTabMap = {};
     loc.tabs.forEach(function (t) { locTabMap[t.id] = t; });
     rem.tabs.forEach(function (t) { remTabMap[t.id] = t; });
+
+    // Откуда позиция и как называлась её категория - нужно для спасения сирот
+    var locItemOrigin = {};
+    loc.tabs.forEach(function (t) {
+      t.items.forEach(function (it) {
+        var cat = t.categories.find(function (c) { return c.id === it.categoryId; });
+        locItemOrigin[it.id] = { tabName: t.name, categoryName: cat ? cat.name : '' };
+      });
+    });
+    var remItemOrigin = {};
+    rem.tabs.forEach(function (t) {
+      t.items.forEach(function (it) {
+        var cat = t.categories.find(function (c) { return c.id === it.categoryId; });
+        remItemOrigin[it.id] = { tabName: t.name, categoryName: cat ? cat.name : '' };
+      });
+    });
+    var catNameById = {};
+    loc.tabs.concat(rem.tabs).forEach(function (t) {
+      t.categories.forEach(function (c) {
+        if (!catNameById[c.id]) catNameById[c.id] = c.name;
+      });
+    });
 
     var mergedTabShells = mergeEntityArrays(loc.tabs, rem.tabs, mergedDeleted, localNewer);
     var mergedTabs = mergedTabShells.map(function (shell) {
@@ -580,6 +713,58 @@
       mergedTabs = [createEmptyTab('Main')];
     }
 
+    // 3d. Вкладка удалена, но позиция отредактирована позже - возвращаем её в живую вкладку
+    var placedItemIds = {};
+    mergedTabs.forEach(function (t) {
+      t.items.forEach(function (it) { placedItemIds[it.id] = true; });
+    });
+    var fallbackTab = mergedTabs.find(function (t) { return t.id === resolvedActiveTabId; }) || mergedTabs[0];
+
+    Object.keys(winningItemPlacement).forEach(function (itemId) {
+      if (placedItemIds[itemId] || !fallbackTab) return;
+      var placed = winningItemPlacement[itemId];
+      var locEntry = locItemsById[itemId];
+      var remEntry = remItemsById[itemId];
+      var origin = null;
+      if (locEntry && locEntry.item === placed.item) origin = locItemOrigin[itemId];
+      else if (remEntry && remEntry.item === placed.item) origin = remItemOrigin[itemId];
+      origin = origin || locItemOrigin[itemId] || remItemOrigin[itemId] || { categoryName: '' };
+
+      var targetCat = null;
+      if (origin.categoryName) {
+        targetCat = fallbackTab.categories.find(function (c) {
+          return normalizeName(c.name) === normalizeName(origin.categoryName);
+        });
+      }
+      if (!targetCat) targetCat = fallbackTab.categories[0];
+      if (!targetCat) {
+        targetCat = { id: WM.utils.uid('cat'), name: origin.categoryName || 'General', collapsed: false, updatedAt: mergeNow };
+        fallbackTab.categories.push(targetCat);
+      }
+      placed.item.categoryId = targetCat.id;
+      placed.item.updatedAt = mergeNow;
+      fallbackTab.items.push(placed.item);
+      fallbackTab.updatedAt = mergeNow;
+      placedItemIds[itemId] = true;
+    });
+
+    // 3e. Категория удалена, а позиция жива - не оставляем её с мёртвым categoryId
+    mergedTabs.forEach(function (tab) {
+      tab.items.forEach(function (it) {
+        if (tab.categories.some(function (c) { return c.id === it.categoryId; })) return;
+        if (tab.categories.length === 0) {
+          tab.categories.push({
+            id: WM.utils.uid('cat'),
+            name: catNameById[it.categoryId] || 'General',
+            collapsed: false,
+            updatedAt: mergeNow
+          });
+        }
+        it.categoryId = tab.categories[0].id;
+        it.updatedAt = mergeNow;
+      });
+    });
+
     // 4. Объединяем глобальные кредиты
     var mergedBundles = mergeEntityArrays(loc.creditBundles, rem.creditBundles, mergedDeleted, localNewer);
 
@@ -588,6 +773,134 @@
     var cardLimit = locMetaNewer ? (loc.cardLimit || rem.cardLimit) : (rem.cardLimit || loc.cardLimit);
     var monthlyIncome = locMetaNewer ? (loc.monthlyIncome || rem.monthlyIncome) : (rem.monthlyIncome || loc.monthlyIncome);
     var winningPrefs = locMetaNewer ? loc.prefs : rem.prefs;
+
+    // 6. Сливаем корзину и отметки окончательной очистки
+    var mergedTrash = mergeTrashArrays(loc.trash, rem.trash);
+    var mergedTrashPurged = {};
+    Object.keys(loc.trashPurged).forEach(function (key) { mergedTrashPurged[key] = loc.trashPurged[key]; });
+    Object.keys(rem.trashPurged).forEach(function (key) {
+      if (!mergedTrashPurged[key] || parseTs(rem.trashPurged[key]) > parseTs(mergedTrashPurged[key])) {
+        mergedTrashPurged[key] = rem.trashPurged[key];
+      }
+    });
+    var mergedTrashClearedAt = parseTs(loc.trashClearedAt) >= parseTs(rem.trashClearedAt)
+      ? loc.trashClearedAt
+      : rem.trashClearedAt;
+
+    // Очищенное на другом устройстве не должно воскресать: сравниваем deletedAt с отметкой очистки
+    mergedTrash = mergedTrash.filter(function (entry) {
+      var purgeTs = parseTs(mergedTrashPurged[entry.kind + ':' + entry.entityId]);
+      if (parseTs(mergedTrashClearedAt) > purgeTs) purgeTs = parseTs(mergedTrashClearedAt);
+      return parseTs(entry.deletedAt) > purgeTs;
+    });
+
+    var existingIds = {};
+    mergedTabs.forEach(function (t) {
+      existingIds[t.id] = true;
+      t.categories.forEach(function (c) { existingIds[c.id] = true; });
+      t.items.forEach(function (it) { existingIds[it.id] = true; });
+    });
+    mergedBundles.forEach(function (b) { existingIds[b.id] = true; });
+
+    // Более позднее отдельное удаление или очистка вложенной сущности важнее снимка составной записи
+    var trashEntryByKey = {};
+    mergedTrash.forEach(function (e) { trashEntryByKey[e.kind + ':' + e.entityId] = e; });
+
+    function nestedRestoreBlocked(kind, id, parentDeletedAt) {
+      var parentTs = parseTs(parentDeletedAt);
+      var separate = trashEntryByKey[kind + ':' + id];
+      if (separate && parseTs(separate.deletedAt) > parentTs) return true;
+      if (parseTs(mergedTrashPurged[kind + ':' + id]) >= parentTs) return true;
+      return parseTs(mergedTrashClearedAt) >= parentTs;
+    }
+
+    // Составную запись нельзя выбрасывать, пока живы не все вложенные ID:
+    // иначе позиции останутся под tombstone без снимка
+    var keptTrash = [];
+    mergedTrash.forEach(function (entry) {
+      if (entry.kind === 'item' || entry.kind === 'bundle') {
+        if (!existingIds[entry.entityId]) keptTrash.push(entry);
+        return;
+      }
+      if (!existingIds[entry.entityId]) {
+        keptTrash.push(entry);
+        return;
+      }
+      if (entry.kind === 'category') {
+        var parentCatTab = mergedTabs.find(function (t) {
+          return t.categories.some(function (c) { return c.id === entry.entityId; });
+        });
+        if (!parentCatTab) {
+          keptTrash.push(entry);
+          return;
+        }
+        var restoredInCat = false;
+        (entry.payload.items || []).forEach(function (raw) {
+          if (!raw || !raw.id || existingIds[raw.id]) return;
+          if (nestedRestoreBlocked('item', raw.id, entry.deletedAt)) return;
+          var catItem = cloneJson(raw);
+          catItem.categoryId = entry.entityId;
+          catItem.updatedAt = nowIso();
+          parentCatTab.items.push(catItem);
+          existingIds[catItem.id] = true;
+          restoredInCat = true;
+        });
+        if (restoredInCat) parentCatTab.updatedAt = nowIso();
+      } else if (entry.kind === 'tab') {
+        var parentTab = mergedTabs.find(function (t) { return t.id === entry.entityId; });
+        if (!parentTab) {
+          keptTrash.push(entry);
+          return;
+        }
+        var restoredInTab = false;
+        var blockedCategoryIds = {};
+        (entry.payload.tab.categories || []).forEach(function (c) {
+          if (!c || !c.id || existingIds[c.id]) return;
+          if (nestedRestoreBlocked('category', c.id, entry.deletedAt)) {
+            blockedCategoryIds[c.id] = true;
+            return;
+          }
+          parentTab.categories.push({
+            id: String(c.id),
+            name: String(c.name || 'Category').trim() || 'Category',
+            collapsed: false,
+            updatedAt: nowIso()
+          });
+          existingIds[c.id] = true;
+          restoredInTab = true;
+        });
+        (entry.payload.tab.items || []).forEach(function (raw) {
+          if (!raw || !raw.id || existingIds[raw.id]) return;
+          if (blockedCategoryIds[raw.categoryId]) return;
+          if (nestedRestoreBlocked('item', raw.id, entry.deletedAt)) return;
+          var tabItem = cloneJson(raw);
+          if (!parentTab.categories.some(function (c) { return c.id === tabItem.categoryId; })) {
+            if (parentTab.categories.length === 0) {
+              var createdCat = { id: WM.utils.uid('cat'), name: 'General', collapsed: false, updatedAt: nowIso() };
+              parentTab.categories.push(createdCat);
+              existingIds[createdCat.id] = true;
+            }
+            tabItem.categoryId = parentTab.categories[0].id;
+          }
+          tabItem.updatedAt = nowIso();
+          parentTab.items.push(tabItem);
+          existingIds[tabItem.id] = true;
+          restoredInTab = true;
+        });
+        if (restoredInTab) parentTab.updatedAt = nowIso();
+      }
+    });
+
+    // Если вложенная позиция уже восстановлена из составной записи, отдельная запись по ней не нужна
+    mergedTrash = keptTrash.filter(function (entry) {
+      if (entry.kind === 'item' || entry.kind === 'bundle') return !existingIds[entry.entityId];
+      return true;
+    });
+
+    // Tombstone существующей сущности больше не нужен, иначе следующее слияние удалит её снова
+    Object.keys(mergedDeleted).forEach(function (id) {
+      if (existingIds[id]) delete mergedDeleted[id];
+    });
 
     return sanitizeState({
       version: 4,
@@ -598,6 +911,9 @@
       monthlyIncome: monthlyIncome,
       prefs: winningPrefs,
       deleted: mergedDeleted,
+      trash: mergedTrash,
+      trashPurged: mergedTrashPurged,
+      trashClearedAt: mergedTrashClearedAt,
       creditBundles: mergedBundles,
       tabs: mergedTabs
     });
@@ -610,6 +926,286 @@
     if (!id) return;
     if (!state.deleted || typeof state.deleted !== 'object') state.deleted = {};
     state.deleted[String(id)] = nowIso();
+  }
+
+  function removeTombstone(id) {
+    if (state.deleted && id) delete state.deleted[String(id)];
+  }
+
+  function cloneJson(obj) {
+    return JSON.parse(JSON.stringify(obj));
+  }
+
+  function getTrashRetentionDaysFromState() {
+    var p = state.prefs || createDefaultPrefs();
+    var n = Number(p.trashRetentionDays);
+    return TRASH_RETENTION_DAYS.indexOf(n) !== -1 ? n : TRASH_RETENTION_DEFAULT;
+  }
+
+  /* Ссылки на фото Dropbox из снимка записи корзины */
+  function collectEntryPhotoRefs(entry) {
+    var refs = [];
+    if (!entry || !entry.payload) return refs;
+    function pushItem(it) {
+      if (!it || !Array.isArray(it.images)) return;
+      it.images.forEach(function (u) { if (u) refs.push(u); });
+    }
+    if (entry.kind === 'item') {
+      pushItem(entry.payload);
+    } else if (entry.kind === 'category') {
+      (entry.payload.items || []).forEach(pushItem);
+    } else if (entry.kind === 'tab' && entry.payload.tab) {
+      (entry.payload.tab.items || []).forEach(pushItem);
+    }
+    return refs;
+  }
+
+  /* Отметка окончательной очистки: не даёт другому устройству вернуть запись при слиянии */
+  function markTrashPurged(entry) {
+    if (!entry) return;
+    if (!state.trashPurged || typeof state.trashPurged !== 'object') state.trashPurged = {};
+    var ts = nowIso();
+    if (parseTs(entry.deletedAt) > parseTs(ts)) ts = String(entry.deletedAt);
+    state.trashPurged[entry.kind + ':' + entry.entityId] = ts;
+  }
+
+  /* Пустая запись кредита в корзине не нужна, если его последняя позиция удалена окончательно */
+  function purgeOrphanBundleEntry(bundleId) {
+    if (!bundleId) return;
+    var bundleEntry = (state.trash || []).find(function (t) {
+      return t.kind === 'bundle' && t.entityId === bundleId;
+    });
+    if (!bundleEntry) return;
+
+    var hasLiveItem = (bundleEntry.payload.itemIds || []).some(function (id) {
+      return !!findItemAcrossTabs(id);
+    });
+    if (hasLiveItem) return;
+
+    var hasRestorableItem = (state.trash || []).some(function (t) {
+      return t.id !== bundleEntry.id && t.kind === 'item' && t.previousBundleId === bundleId;
+    });
+    if (hasRestorableItem) return;
+
+    markTrashPurged(bundleEntry);
+    state.trash = state.trash.filter(function (t) { return t.id !== bundleEntry.id; });
+  }
+
+  /* Одна запись на сущность: повторное удаление обновляет deletedAt и снимок */
+  function upsertTrashEntry(entry) {
+    if (!Array.isArray(state.trash)) state.trash = [];
+    var idx = -1;
+    for (var i = 0; i < state.trash.length; i++) {
+      if (state.trash[i].kind === entry.kind && state.trash[i].entityId === entry.entityId) {
+        idx = i;
+        break;
+      }
+    }
+    entry.deletedAt = nowIso();
+    if (idx !== -1) {
+      entry.id = state.trash[idx].id;
+      state.trash[idx] = entry;
+    } else {
+      if (!entry.id) entry.id = WM.utils.uid('trash');
+      state.trash.push(entry);
+    }
+  }
+
+  function makeBundleTrashEntry(bundle, tabName) {
+    return {
+      id: WM.utils.uid('trash'),
+      kind: 'bundle',
+      entityId: bundle.id,
+      deletedAt: nowIso(),
+      origin: { tabId: '', categoryId: '', tabName: tabName || '', categoryName: '' },
+      payload: cloneJson(bundle),
+      previousBundleId: ''
+    };
+  }
+
+  /* Отвязывает позиции от кредитов; опустевший кредит уходит в корзину со снимком до отвязки */
+  function detachItemsFromBundles(items, tabName) {
+    var snapshots = {};
+    (items || []).forEach(function (it) {
+      var bundle = getBundleForItem(it.id);
+      if (bundle) {
+        if (!snapshots[bundle.id]) snapshots[bundle.id] = cloneJson(bundle);
+        bundle.itemIds = bundle.itemIds.filter(function (id) { return id !== it.id; });
+        bundle.updatedAt = nowIso();
+      }
+      it.bundleId = null;
+    });
+    Object.keys(snapshots).forEach(function (bundleId) {
+      var live = state.creditBundles.find(function (b) { return b.id === bundleId; });
+      if (live && live.itemIds.length === 0) {
+        state.creditBundles = state.creditBundles.filter(function (b) { return b.id !== bundleId; });
+        markDeleted(bundleId);
+        upsertTrashEntry(makeBundleTrashEntry(snapshots[bundleId], tabName));
+      }
+    });
+  }
+
+  /* Возвращает привязку восстановленной позиции к кредиту, при необходимости поднимая кредит из корзины */
+  function rebindRestoredItem(item, bundleId) {
+    if (!item || !bundleId) return;
+    var bundle = state.creditBundles.find(function (b) { return b.id === bundleId; });
+    if (!bundle) {
+      var bundleEntry = (state.trash || []).find(function (t) {
+        return t.kind === 'bundle' && t.entityId === bundleId;
+      });
+      if (bundleEntry && restoreBundleEntry(bundleEntry)) {
+        state.trash = state.trash.filter(function (t) { return t.id !== bundleEntry.id; });
+        bundle = state.creditBundles.find(function (b) { return b.id === bundleId; });
+      }
+    }
+    if (bundle) {
+      if (bundle.itemIds.indexOf(item.id) === -1) bundle.itemIds.push(item.id);
+      bundle.updatedAt = nowIso();
+      item.bundleId = bundle.id;
+    }
+  }
+
+  /* Единая нормализация восстановленной позиции: и для одиночной записи, и для вложенных в категорию/вкладку */
+  function normalizeRestoredItem(raw, categoryId) {
+    var item = cloneJson(raw);
+    item.categoryId = String(categoryId || '');
+    item.bundleId = null;
+    item.title = String(item.title || 'Untitled').trim() || 'Untitled';
+    item.price = WM.utils.toNumber(item.price);
+    item.checked = !!item.checked;
+    item.archived = !!item.archived;
+    item.archivedAt = item.archived ? String(item.archivedAt || '') : '';
+    item.archiveUpdatedAt = String(item.archiveUpdatedAt || '');
+    item.priority = String(item.priority || 'medium');
+    item.store = String(item.store || WM.CONFIG.STORES[0]);
+    item.link = WM.utils.sanitizeUrl(item.link);
+    item.note = String(item.note || '').trim();
+    item.images = sanitizeImages(item.images);
+    item.createdAt = item.createdAt || nowIso();
+    item.updatedAt = nowIso();
+    return item;
+  }
+
+  function restoreItemEntry(entry) {
+    if (findItemAcrossTabs(entry.entityId)) return false;
+    var payload = entry.payload;
+    if (!payload || typeof payload !== 'object') return false;
+
+    var targetTab = state.tabs.find(function (t) { return t.id === entry.origin.tabId; }) || state.tabs[0];
+    if (!targetTab) return false;
+    var cat = targetTab.categories.find(function (c) { return c.id === entry.origin.categoryId; }) || targetTab.categories[0];
+    if (!cat) {
+      cat = { id: WM.utils.uid('cat'), name: entry.origin.categoryName || 'General', collapsed: false, updatedAt: nowIso() };
+      targetTab.categories.push(cat);
+    }
+
+    var item = normalizeRestoredItem(payload, cat.id);
+    item.id = entry.entityId;
+    targetTab.items.push(item);
+    targetTab.updatedAt = nowIso();
+    removeTombstone(item.id);
+
+    rebindRestoredItem(item, entry.previousBundleId);
+    return true;
+  }
+
+  function restoreCategoryEntry(entry) {
+    var payload = entry.payload;
+    if (!payload || !payload.category) return false;
+    var targetTab = state.tabs.find(function (t) { return t.id === entry.origin.tabId; }) || state.tabs[0];
+    if (!targetTab) return false;
+    var rawCat = payload.category;
+    if (!rawCat.id || targetTab.categories.some(function (c) { return c.id === rawCat.id; })) return false;
+
+    targetTab.categories.push({
+      id: String(rawCat.id),
+      name: String(rawCat.name || 'Category').trim() || 'Category',
+      collapsed: false,
+      updatedAt: nowIso()
+    });
+    (payload.items || []).forEach(function (raw) {
+      if (!raw || !raw.id || findItemAcrossTabs(raw.id)) return;
+      var originalBundleId = raw.bundleId || '';
+      var item = normalizeRestoredItem(raw, rawCat.id);
+      targetTab.items.push(item);
+      removeTombstone(item.id);
+      rebindRestoredItem(item, originalBundleId);
+    });
+    removeTombstone(rawCat.id);
+    targetTab.updatedAt = nowIso();
+    return true;
+  }
+
+  function restoreTabEntry(entry) {
+    var payload = entry.payload;
+    if (!payload || !payload.tab) return false;
+    var rawTab = payload.tab;
+    if (!rawTab.id || state.tabs.some(function (t) { return t.id === rawTab.id; })) return false;
+
+    var restoredTab = {
+      id: String(rawTab.id),
+      name: String(rawTab.name || 'Restored').trim() || 'Restored',
+      updatedAt: nowIso(),
+      categories: [],
+      items: []
+    };
+
+    (rawTab.categories || []).forEach(function (c) {
+      if (!c || !c.id || restoredTab.categories.some(function (x) { return x.id === c.id; })) return;
+      restoredTab.categories.push({
+        id: String(c.id),
+        name: String(c.name || 'Category').trim() || 'Category',
+        collapsed: false,
+        updatedAt: nowIso()
+      });
+      removeTombstone(c.id);
+    });
+
+    // Вкладка должна уже быть в состоянии: rebindRestoredItem ищет позиции через findItemAcrossTabs
+    state.tabs.push(restoredTab);
+
+    (rawTab.items || []).forEach(function (raw) {
+      if (!raw || !raw.id || findItemAcrossTabs(raw.id)) return;
+      var originalBundleId = raw.bundleId || '';
+      var targetCatId = raw.categoryId;
+      if (!restoredTab.categories.some(function (c) { return c.id === targetCatId; })) {
+        if (restoredTab.categories.length === 0) {
+          restoredTab.categories.push({ id: WM.utils.uid('cat'), name: 'General', collapsed: false, updatedAt: nowIso() });
+        }
+        targetCatId = restoredTab.categories[0].id;
+      }
+      var item = normalizeRestoredItem(raw, targetCatId);
+      restoredTab.items.push(item);
+      removeTombstone(item.id);
+      rebindRestoredItem(item, originalBundleId);
+    });
+
+    removeTombstone(restoredTab.id);
+    return true;
+  }
+
+  function restoreBundleEntry(entry) {
+    var payload = entry.payload;
+    if (!payload || !payload.id) return false;
+    if (state.creditBundles.some(function (b) { return b.id === entry.entityId; })) return false;
+
+    var availableIds = (payload.itemIds || []).filter(function (id) {
+      var found = findItemAcrossTabs(id);
+      return !!(found && !found.item.bundleId);
+    });
+    if (availableIds.length === 0) return false;
+
+    var restored = sanitizeBundle(payload, nowIso());
+    restored.id = entry.entityId;
+    restored.itemIds = availableIds;
+    restored.updatedAt = nowIso();
+    state.creditBundles.push(restored);
+    availableIds.forEach(function (id) {
+      var found = findItemAcrossTabs(id);
+      if (found) found.item.bundleId = restored.id;
+    });
+    removeTombstone(restored.id);
+    return true;
   }
 
   function load() {
@@ -1306,31 +1902,33 @@
       return true;
     },
 
-    deleteTab: function (tabId) {
-      if (state.tabs.length <= 1) return false;
+    moveTabToTrash: function (tabId) {
+      if (state.tabs.length <= 1) return null;
       var tab = state.tabs.find(function (t) { return t.id === tabId; });
-      var removedIds = {};
-      if (tab) {
-        markDeleted(tab.id);
-        tab.categories.forEach(function (c) { markDeleted(c.id); });
-        tab.items.forEach(function (it) {
-          removedIds[it.id] = true;
-          markDeleted(it.id);
-        });
-      }
+      if (!tab) return null;
+
+      var entry = {
+        id: WM.utils.uid('trash'),
+        kind: 'tab',
+        entityId: tab.id,
+        deletedAt: nowIso(),
+        origin: { tabId: tab.id, categoryId: '', tabName: tab.name, categoryName: '' },
+        payload: { tab: cloneJson(tab) },
+        previousBundleId: ''
+      };
+
+      markDeleted(tab.id);
+      tab.categories.forEach(function (c) { markDeleted(c.id); });
+      detachItemsFromBundles(tab.items, tab.name);
+      tab.items.forEach(function (it) { markDeleted(it.id); });
+
       state.tabs = state.tabs.filter(function (t) { return t.id !== tabId; });
-      state.creditBundles.forEach(function (b) {
-        var before = b.itemIds.length;
-        b.itemIds = b.itemIds.filter(function (id) { return !removedIds[id]; });
-        if (b.itemIds.length !== before) b.updatedAt = nowIso();
-        if (b.itemIds.length === 0) markDeleted(b.id);
-      });
-      state.creditBundles = state.creditBundles.filter(function (b) { return b.itemIds.length > 0; });
       if (state.activeTabId === tabId) {
         state.activeTabId = state.tabs[0].id;
       }
+      upsertTrashEntry(entry);
       persist(false, false);
-      return true;
+      return entry;
     },
 
     addCategory: function (name) {
@@ -1386,26 +1984,30 @@
       return true;
     },
 
-    deleteCategory: function (catId) {
+    moveCategoryToTrash: function (catId) {
       var tab = getActiveTab();
-      var removedIds = {};
+      var cat = tab.categories.find(function (c) { return c.id === catId; });
+      if (!cat) return null;
+      var items = tab.items.filter(function (it) { return it.categoryId === catId; });
+
+      var entry = {
+        id: WM.utils.uid('trash'),
+        kind: 'category',
+        entityId: catId,
+        deletedAt: nowIso(),
+        origin: { tabId: tab.id, categoryId: catId, tabName: tab.name, categoryName: cat.name },
+        payload: { category: cloneJson(cat), items: cloneJson(items) },
+        previousBundleId: ''
+      };
+
       markDeleted(catId);
-      tab.items.forEach(function (it) {
-        if (it.categoryId === catId) {
-          removedIds[it.id] = true;
-          markDeleted(it.id);
-        }
-      });
+      items.forEach(function (it) { markDeleted(it.id); });
+      detachItemsFromBundles(items, tab.name);
       tab.categories = tab.categories.filter(function (c) { return c.id !== catId; });
       tab.items = tab.items.filter(function (it) { return it.categoryId !== catId; });
-      state.creditBundles.forEach(function (b) {
-        var before = b.itemIds.length;
-        b.itemIds = b.itemIds.filter(function (id) { return !removedIds[id]; });
-        if (b.itemIds.length !== before) b.updatedAt = nowIso();
-        if (b.itemIds.length === 0) markDeleted(b.id);
-      });
-      state.creditBundles = state.creditBundles.filter(function (b) { return b.itemIds.length > 0; });
+      upsertTrashEntry(entry);
       persist(false, false);
+      return entry;
     },
 
     transferCategory: function (catId, targetTabId, mode) {
@@ -1606,19 +2208,47 @@
       return count;
     },
 
-    deleteItem: function (itemId) {
+    moveItemToTrash: function (itemId) {
       var found = findItemAcrossTabs(itemId);
-      if (!found) return;
+      if (!found) return null;
+      var tab = found.tab;
+      var item = found.item;
+      var cat = tab.categories.find(function (c) { return c.id === item.categoryId; });
+
+      var entry = {
+        id: WM.utils.uid('trash'),
+        kind: 'item',
+        entityId: itemId,
+        deletedAt: nowIso(),
+        origin: {
+          tabId: tab.id,
+          categoryId: item.categoryId,
+          tabName: tab.name,
+          categoryName: cat ? cat.name : ''
+        },
+        payload: cloneJson(item),
+        previousBundleId: ''
+      };
+
+      var bundle = getBundleForItem(itemId);
+      if (bundle) {
+        entry.previousBundleId = bundle.id;
+        var snapshot = cloneJson(bundle);
+        bundle.itemIds = bundle.itemIds.filter(function (id) { return id !== itemId; });
+        bundle.updatedAt = nowIso();
+        if (bundle.itemIds.length === 0) {
+          state.creditBundles = state.creditBundles.filter(function (b) { return b.id !== bundle.id; });
+          markDeleted(bundle.id);
+          upsertTrashEntry(makeBundleTrashEntry(snapshot, tab.name));
+        }
+      }
+
+      item.bundleId = null;
       markDeleted(itemId);
-      found.tab.items = found.tab.items.filter(function (it) { return it.id !== itemId; });
-      state.creditBundles.forEach(function (b) {
-        var before = b.itemIds.length;
-        b.itemIds = b.itemIds.filter(function (id) { return id !== itemId; });
-        if (b.itemIds.length !== before) b.updatedAt = nowIso();
-        if (b.itemIds.length === 0) markDeleted(b.id);
-      });
-      state.creditBundles = state.creditBundles.filter(function (b) { return b.itemIds.length > 0; });
+      tab.items = tab.items.filter(function (it) { return it.id !== itemId; });
+      upsertTrashEntry(entry);
       persist(false, false);
+      return entry;
     },
 
     saveCreditBundle: function (payload) {
@@ -1741,9 +2371,10 @@
       return true;
     },
 
-    deleteCreditBundle: function (bundleId) {
+    moveBundleToTrash: function (bundleId) {
       var bundle = state.creditBundles.find(function (b) { return b.id === bundleId; });
-      if (!bundle) return;
+      if (!bundle) return null;
+      var entry = makeBundleTrashEntry(bundle, '');
       markDeleted(bundleId);
       bundle.itemIds.forEach(function (id) {
         var found = findItemAcrossTabs(id);
@@ -1752,7 +2383,107 @@
         }
       });
       state.creditBundles = state.creditBundles.filter(function (b) { return b.id !== bundleId; });
+      upsertTrashEntry(entry);
       persist(false, false);
+      return entry;
+    },
+
+    getTrash: function () {
+      return (state.trash || []).slice();
+    },
+
+    getTrashCount: function () {
+      return (state.trash || []).length;
+    },
+
+    getTrashRetentionDays: function () {
+      return getTrashRetentionDaysFromState();
+    },
+
+    getTrashRetentionOptions: function () {
+      return TRASH_RETENTION_DAYS.slice();
+    },
+
+    setTrashRetentionDays: function (days) {
+      var n = Number(days);
+      if (TRASH_RETENTION_DAYS.indexOf(n) === -1) return false;
+      if (!state.prefs) state.prefs = createDefaultPrefs();
+      state.prefs.trashRetentionDays = n;
+      state.metaUpdatedAt = nowIso();
+      persist(false, false);
+      return true;
+    },
+
+    restoreTrashEntry: function (entryId) {
+      var entry = (state.trash || []).find(function (t) { return t.id === entryId; });
+      if (!entry) return false;
+      var ok = false;
+      if (entry.kind === 'item') ok = restoreItemEntry(entry);
+      else if (entry.kind === 'category') ok = restoreCategoryEntry(entry);
+      else if (entry.kind === 'tab') ok = restoreTabEntry(entry);
+      else if (entry.kind === 'bundle') ok = restoreBundleEntry(entry);
+      if (!ok) return false;
+      state.trash = state.trash.filter(function (t) { return t.id !== entryId; });
+      persist(false, false);
+      return true;
+    },
+
+    purgeTrashEntry: function (entryId) {
+      var entry = (state.trash || []).find(function (t) { return t.id === entryId; });
+      if (!entry) return [];
+      var refs = collectEntryPhotoRefs(entry);
+      markTrashPurged(entry);
+      state.trash = state.trash.filter(function (t) { return t.id !== entryId; });
+      if (entry.kind === 'item' && entry.previousBundleId) {
+        purgeOrphanBundleEntry(entry.previousBundleId);
+      }
+      persist(false, false);
+      return refs;
+    },
+
+    purgeExpiredTrash: function (now) {
+      var cutoff = (now || Date.now()) - getTrashRetentionDaysFromState() * DAY_MS;
+      var refs = [];
+      var kept = [];
+      var linkedBundleIds = {};
+      (state.trash || []).forEach(function (entry) {
+        if (parseTs(entry.deletedAt) < cutoff) {
+          refs = refs.concat(collectEntryPhotoRefs(entry));
+          markTrashPurged(entry);
+          if (entry.kind === 'item' && entry.previousBundleId) linkedBundleIds[entry.previousBundleId] = true;
+        } else {
+          kept.push(entry);
+        }
+      });
+      if (kept.length === (state.trash || []).length) return [];
+      state.trash = kept;
+      Object.keys(linkedBundleIds).forEach(purgeOrphanBundleEntry);
+      persist(false, false);
+      return refs;
+    },
+
+    /* kinds - список типов для очистки по фильтру; пусто или null - вся корзина */
+    emptyTrash: function (kinds) {
+      var only = Array.isArray(kinds) && kinds.length > 0 ? kinds : null;
+      var refs = [];
+      var removed = {};
+      var linkedBundleIds = {};
+      var clearedTs = nowIso();
+      (state.trash || []).forEach(function (entry) {
+        if (only && only.indexOf(entry.kind) === -1) return;
+        refs = refs.concat(collectEntryPhotoRefs(entry));
+        markTrashPurged(entry);
+        removed[entry.id] = true;
+        if (entry.kind === 'item' && entry.previousBundleId) linkedBundleIds[entry.previousBundleId] = true;
+        if (parseTs(entry.deletedAt) > parseTs(clearedTs)) clearedTs = String(entry.deletedAt);
+      });
+      if (Object.keys(removed).length === 0) return [];
+      state.trash = state.trash.filter(function (t) { return !removed[t.id]; });
+      Object.keys(linkedBundleIds).forEach(purgeOrphanBundleEntry);
+      // Общая отметка только для полной очистки: фильтр не должен блокировать другие типы
+      if (!only) state.trashClearedAt = clearedTs;
+      persist(false, false);
+      return refs;
     }
   };
 })(window);

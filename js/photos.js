@@ -218,13 +218,14 @@
     return WM.sync.deleteDropboxPath(dbxPath).catch(function () {});
   }
 
-  /* Умное удаление: если в папке /photos/<id> больше не остаётся фото - удаляем всю папку целиком */
+  /* Умное удаление: если в папке /photos/<id> больше не остаётся фото - удаляем всю папку целиком.
+     Возвращает список ссылок, которые действительно удалены (ошибки отдельных путей не роняют операцию) */
   function deletePhotosAndEmptyFolders(removedRefs, remainingRefs) {
     var removed = (Array.isArray(removedRefs) ? removedRefs : []).filter(isDropboxPhoto);
-    if (removed.length === 0) return Promise.resolve();
+    if (removed.length === 0) return Promise.resolve([]);
 
     removed.forEach(revokeCachedBlob);
-    if (!WM.sync || !WM.sync.canUploadPhotos()) return Promise.resolve();
+    if (!WM.sync || !WM.sync.canUploadPhotos()) return Promise.resolve([]);
 
     var stillUsedFolders = {};
     (Array.isArray(remainingRefs) ? remainingRefs : []).filter(isDropboxPhoto).forEach(function (ref) {
@@ -232,26 +233,32 @@
       if (folder) stillUsedFolders[folder] = true;
     });
 
-    var foldersToDelete = {};
+    var folderRefs = {};
     var filesToDelete = [];
 
     removed.forEach(function (ref) {
       var folder = getPhotoFolderPath(ref);
       if (folder && !stillUsedFolders[folder]) {
-        foldersToDelete[folder] = true;
+        if (!folderRefs[folder]) folderRefs[folder] = [];
+        folderRefs[folder].push(ref);
       } else {
-        filesToDelete.push(refToDropboxPath(ref));
+        filesToDelete.push({ path: refToDropboxPath(ref), ref: ref });
       }
     });
 
+    var deletedRefs = [];
     var tasks = [];
-    Object.keys(foldersToDelete).forEach(function (folderPath) {
-      tasks.push(WM.sync.deleteDropboxPath(folderPath).catch(function () {}));
+    Object.keys(folderRefs).forEach(function (folderPath) {
+      tasks.push(WM.sync.deleteDropboxPath(folderPath).then(function () {
+        deletedRefs = deletedRefs.concat(folderRefs[folderPath]);
+      }).catch(function () {}));
     });
-    filesToDelete.forEach(function (filePath) {
-      tasks.push(WM.sync.deleteDropboxPath(filePath).catch(function () {}));
+    filesToDelete.forEach(function (task) {
+      tasks.push(WM.sync.deleteDropboxPath(task.path).then(function () {
+        deletedRefs.push(task.ref);
+      }).catch(function () {}));
     });
-    return Promise.all(tasks);
+    return Promise.all(tasks).then(function () { return deletedRefs; });
   }
 
   var UNSAVED_KEY = 'wm_dbx_unsaved_photos_v1';
@@ -315,22 +322,64 @@
     return deletePhotosAndEmptyFolders(orphans, usedList);
   }
 
-  function deleteItemPhotos(item) {
-    if (!item || !Array.isArray(item.images)) return Promise.resolve();
-    return deletePhotosAndEmptyFolders(item.images, []);
+  /* Очередь удаления фото, когда Dropbox отключён: обрабатывается при следующем подключении */
+  var PENDING_DELETES_KEY = 'wm_dbx_pending_deletes_v1';
+
+  function loadPendingDeletes() {
+    try {
+      var raw = localStorage.getItem(PENDING_DELETES_KEY);
+      var arr = raw ? JSON.parse(raw) : [];
+      return Array.isArray(arr) ? arr.filter(isDropboxPhoto) : [];
+    } catch (e) {
+      return [];
+    }
   }
 
-  function deleteItemsPhotos(items) {
-    var allRefs = [];
-    (Array.isArray(items) ? items : []).forEach(function (it) {
-      if (it && Array.isArray(it.images)) {
-        it.images.forEach(function (u) {
-          if (isDropboxPhoto(u)) allRefs.push(u);
-        });
-      }
+  function savePendingDeletes(arr) {
+    try {
+      if (!arr || arr.length === 0) localStorage.removeItem(PENDING_DELETES_KEY);
+      else localStorage.setItem(PENDING_DELETES_KEY, JSON.stringify(arr));
+    } catch (e) {}
+  }
+
+  function queuePhotoDeletes(refs) {
+    var list = (Array.isArray(refs) ? refs : []).filter(isDropboxPhoto);
+    if (list.length === 0) return;
+    var arr = loadPendingDeletes();
+    list.forEach(function (ref) {
+      if (arr.indexOf(ref) === -1) arr.push(ref);
     });
-    if (allRefs.length === 0) return Promise.resolve();
-    return deletePhotosAndEmptyFolders(allRefs, []);
+    savePendingDeletes(arr);
+  }
+
+  /* Удаляет накопленную очередь, когда Dropbox снова доступен; используемые фото пропускает.
+     Ссылка уходит из очереди только после успешного удаления, при ошибке остаётся до следующей попытки */
+  function processPendingPhotoDeletes(remainingRefs) {
+    var queued = loadPendingDeletes();
+    if (queued.length === 0) return Promise.resolve([]);
+    if (!WM.sync || !WM.sync.canUploadPhotos()) return Promise.resolve([]);
+
+    var stillUsed = {};
+    (Array.isArray(remainingRefs) ? remainingRefs : []).forEach(function (ref) { stillUsed[ref] = true; });
+
+    var toDelete = queued.filter(function (ref) { return !stillUsed[ref]; });
+    // Используемые фото из очереди убираем: удалять их позже нельзя
+    if (toDelete.length === 0) {
+      savePendingDeletes([]);
+      return Promise.resolve([]);
+    }
+
+    return deletePhotosAndEmptyFolders(toDelete, remainingRefs).then(function (deletedRefs) {
+      var deleted = {};
+      (deletedRefs || []).forEach(function (ref) { deleted[ref] = true; });
+      // В очереди остаются только неудалённые из-за ошибки
+      var left = toDelete.filter(function (ref) { return !deleted[ref]; });
+      savePendingDeletes(left);
+      return deletedRefs || [];
+    }).catch(function () {
+      // Непредвиденная ошибка: очередь не трогаем
+      return [];
+    });
   }
 
   WM.photos = {
@@ -340,10 +389,10 @@
     resolvePhotoUrl: resolvePhotoUrl,
     deletePhoto: deletePhoto,
     deletePhotosAndEmptyFolders: deletePhotosAndEmptyFolders,
-    deleteItemPhotos: deleteItemPhotos,
-    deleteItemsPhotos: deleteItemsPhotos,
     trackUnsavedPhoto: trackUnsavedPhoto,
     untrackUnsavedPhotos: untrackUnsavedPhotos,
-    cleanupOrphanDraftPhotos: cleanupOrphanDraftPhotos
+    cleanupOrphanDraftPhotos: cleanupOrphanDraftPhotos,
+    queuePhotoDeletes: queuePhotoDeletes,
+    processPendingPhotoDeletes: processPendingPhotoDeletes
   };
 })(window);
