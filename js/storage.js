@@ -1557,12 +1557,16 @@
       return true;
     },
 
-    archiveCheckedItems: function () {
+    archiveCheckedItems: function (filter) {
       var count = 0;
       var ts = nowIso();
+      var tabId = filter && filter.tabId ? filter.tabId : '';
+      var inCredit = !!(filter && filter.inCredit);
       state.tabs.forEach(function (tab) {
+        if (tabId && tabId !== '__all__' && tab.id !== tabId) return;
         tab.items.forEach(function (it) {
           if (!it.checked || it.archived) return;
+          if (inCredit && !getBundleForItem(it.id)) return;
           it.archived = true;
           it.archivedAt = ts;
           it.archiveUpdatedAt = ts;
@@ -1574,12 +1578,16 @@
       return count;
     },
 
-    unarchiveAll: function () {
+    unarchiveAll: function (filter) {
       var count = 0;
       var ts = nowIso();
+      var tabId = filter && filter.tabId ? filter.tabId : '';
+      var inCredit = !!(filter && filter.inCredit);
       state.tabs.forEach(function (tab) {
+        if (tabId && tabId !== '__all__' && tab.id !== tabId) return;
         tab.items.forEach(function (it) {
           if (!it.archived) return;
+          if (inCredit && !getBundleForItem(it.id)) return;
           it.archived = false;
           it.archivedAt = '';
           it.archiveUpdatedAt = ts;

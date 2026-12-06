@@ -550,6 +550,7 @@
   "archive_restore_all": "Восстановить всё",
   "archive_delete_forever": "Удалить навсегда",
   "archive_badge": "В архиве",
+  "archive_totals": "Всего в архиве: {n} поз. · наличными {cash} · в кредите {credit}",
   "toast_archived": "Позиция отправлена в архив",
   "toast_restored": "Позиция восстановлена",
   "confirm_delete_archived": "Удалить эту архивную позицию навсегда?",

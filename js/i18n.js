@@ -28,7 +28,7 @@
     if (SUPPORTED.indexOf(lang) === -1) lang = 'en';
     if (cache[lang]) return cache[lang];
     try {
-      var res = await fetch('./locales/' + lang + '.json');
+      var res = await fetch('./locales/' + lang + '.json', { cache: 'no-cache' });
       if (res.ok) {
         cache[lang] = await res.json();
         return cache[lang];
@@ -93,7 +93,11 @@
     });
     document.querySelectorAll('[data-i18n-title]').forEach(function (el) {
       var key = el.getAttribute('data-i18n-title');
-      if (key) el.setAttribute('title', t(key));
+      if (key) {
+        var title = t(key);
+        el.setAttribute('title', title);
+        el.setAttribute('aria-label', title);
+      }
     });
   }
 

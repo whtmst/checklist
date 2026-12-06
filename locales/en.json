@@ -550,6 +550,7 @@
   "archive_restore_all": "Restore all",
   "archive_delete_forever": "Delete forever",
   "archive_badge": "Archived",
+  "archive_totals": "In archive: {n} items · cash {cash} · in credit {credit}",
   "toast_archived": "Item archived",
   "toast_restored": "Item restored",
   "confirm_delete_archived": "Delete this archived item forever?",

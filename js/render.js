@@ -1416,17 +1416,17 @@
       creditChip.classList.toggle('active', inCreditOnly);
     }
 
-    var archivedTotal = 0;
     var checkedActive = 0;
     var entries = [];
     state.tabs.forEach(function (tab) {
+      var inTab = tabId === '__all__' || tab.id === tabId;
       tab.items.forEach(function (it) {
         if (it.archived) {
-          archivedTotal++;
-          if (tabId !== '__all__' && tab.id !== tabId) return;
+          if (!inTab) return;
           if (inCreditOnly && !WM.storage.getBundleForItem(it.id)) return;
           entries.push({ tab: tab, item: it });
-        } else if (it.checked) {
+        } else if (it.checked && inTab) {
+          if (inCreditOnly && !WM.storage.getBundleForItem(it.id)) return;
           checkedActive++;
         }
       });
@@ -1434,6 +1434,26 @@
 
     var counter = document.getElementById('archiveCounter');
     if (counter) counter.textContent = tr('mgr_count_items', { n: entries.length });
+
+    var archivedCount = 0;
+    var archivedCash = 0;
+    var archivedInCredit = 0;
+    state.tabs.forEach(function (tab) {
+      tab.items.forEach(function (it) {
+        if (!it.archived) return;
+        archivedCount++;
+        if (WM.storage.getBundleForItem(it.id)) archivedInCredit++;
+        else archivedCash += it.price;
+      });
+    });
+    var totals = document.getElementById('archiveTotals');
+    if (totals) {
+      totals.textContent = tr('archive_totals', {
+        n: archivedCount,
+        cash: WM.utils.formatMoney(archivedCash),
+        credit: archivedInCredit
+      });
+    }
 
     var archiveAllBtn = document.getElementById('archiveAllCheckedBtn');
     if (archiveAllBtn) {
@@ -1444,7 +1464,7 @@
     var restoreAllBtn = document.getElementById('archiveRestoreAllBtn');
     if (restoreAllBtn) {
       restoreAllBtn.textContent = tr('archive_restore_all');
-      restoreAllBtn.disabled = archivedTotal === 0;
+      restoreAllBtn.disabled = entries.length === 0;
     }
 
     var list = document.getElementById('archiveList');
@@ -1517,7 +1537,14 @@
     if (item.store) {
       badges.appendChild(el('span', 'badge badge-store', item.store));
     }
-    var archivedDate = String(item.archivedAt || '').slice(0, 10);
+    var archivedDate = '';
+    if (item.archivedAt) {
+      var archivedDt = new Date(item.archivedAt);
+      if (!isNaN(archivedDt.getTime())) {
+        var pad2 = function (n) { return n < 10 ? '0' + n : String(n); };
+        archivedDate = archivedDt.getFullYear() + '-' + pad2(archivedDt.getMonth() + 1) + '-' + pad2(archivedDt.getDate());
+      }
+    }
     if (/^\d{4}-\d{2}-\d{2}$/.test(archivedDate)) {
       badges.appendChild(el('span', 'badge badge-note-hint', WM.utils.formatDateRu(archivedDate)));
     }

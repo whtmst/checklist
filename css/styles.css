@@ -3237,6 +3237,13 @@ a.badge-store-link:hover {
   min-width: 150px;
 }
 
+.archive-totals {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--text-muted);
+  line-height: 1.45;
+}
+
 .archive-list {
   display: flex;
   flex-direction: column;

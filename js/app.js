@@ -1752,13 +1752,13 @@
       refreshArchiveModal();
     });
     document.getElementById('archiveAllCheckedBtn').addEventListener('click', function () {
-      var count = WM.storage.archiveCheckedItems();
+      var count = WM.storage.archiveCheckedItems(getArchiveView());
       if (count === 0) return;
       refreshUI();
       showToast(WM.i18n.t('toast_archived'));
     });
     document.getElementById('archiveRestoreAllBtn').addEventListener('click', function () {
-      var count = WM.storage.unarchiveAll();
+      var count = WM.storage.unarchiveAll(getArchiveView());
       if (count === 0) return;
       refreshUI();
       showToast(WM.i18n.t('toast_restored'));
