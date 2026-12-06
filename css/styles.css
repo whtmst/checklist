@@ -3252,6 +3252,7 @@ a.badge-store-link:hover {
 .archive-tabs-bar {
   display: flex;
   align-items: center;
+  gap: 10px;
   min-width: 0;
 }
 

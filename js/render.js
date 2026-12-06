@@ -1436,11 +1436,15 @@
         chip.appendChild(el('span', 'tab-chip-count', String(count)));
         tabsList.appendChild(chip);
       };
-      appendChip('__all__', tr('credits_filter_all'), archivedCount);
       state.tabs.forEach(function (t) {
         appendChip(t.id, t.name, archivedByTab[t.id] || 0);
       });
     }
+
+    var allChip = document.getElementById('archiveAllChip');
+    if (allChip) allChip.classList.toggle('active', tabId === '__all__');
+    var allCount = document.getElementById('archiveAllCount');
+    if (allCount) allCount.textContent = String(archivedCount);
 
     var counter = document.getElementById('archiveCounter');
     if (counter) counter.textContent = tr('mgr_count_items', { n: entries.length });

@@ -1764,7 +1764,7 @@
     });
 
     document.getElementById('archiveBtn').addEventListener('click', openArchiveModal);
-    document.getElementById('archiveTabsList').addEventListener('click', function (e) {
+    document.querySelector('.archive-tabs-bar').addEventListener('click', function (e) {
       var chip = e.target.closest('[data-archive-tab]');
       if (!chip) return;
       archiveTabFilter = chip.getAttribute('data-archive-tab');
