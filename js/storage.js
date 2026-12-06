@@ -204,6 +204,7 @@
       trash: [],
       trashPurged: {},
       trashClearedAt: '',
+      subscriptions: [],
       creditBundles: [],
       tabs: [mainTab]
     };
@@ -309,7 +310,7 @@
 
     rawTrash.forEach(function (entry) {
       if (!entry || typeof entry !== 'object') return;
-      var kind = ['item', 'category', 'tab', 'bundle'].indexOf(entry.kind) !== -1 ? entry.kind : '';
+      var kind = ['item', 'category', 'tab', 'bundle', 'subscription'].indexOf(entry.kind) !== -1 ? entry.kind : '';
       var payload = entry.payload;
       if (!kind || !payload || typeof payload !== 'object') return;
 
@@ -427,6 +428,7 @@
       if (kind === 'category' && !payload.id && !payload.name) return;
       if (kind === 'tab' && !payload.id && !payload.name) return;
       if (kind === 'bundle' && !payload.id) return;
+      if (kind === 'subscription' && !payload.id) return;
       add(normalizeTrashEntry({
         id: entryId,
         kind: kind,
@@ -465,6 +467,24 @@
     };
   }
 
+  /* Подписка - отдельная сущность, не долг: название, сумма за период и дата следующего платежа */
+  function sanitizeSubscription(s, fallbackTs) {
+    var raw = (s && typeof s === 'object') ? s : {};
+    var allowedPeriods = (WM.CONFIG.SUBSCRIPTION_PERIODS || []).map(function (p) { return p.id; });
+    var period = String(raw.period || '');
+    if (allowedPeriods.indexOf(period) === -1) period = 'month';
+    return {
+      id: String(raw.id || WM.utils.uid('sub')),
+      name: String(raw.name || '').trim().slice(0, 100) || 'Subscription',
+      amount: WM.utils.toNumber(raw.amount),
+      period: period,
+      nextDate: sanitizeDate(raw.nextDate),
+      active: raw.active === undefined ? true : !!raw.active,
+      note: String(raw.note || '').trim().slice(0, 500),
+      updatedAt: raw.updatedAt || fallbackTs || nowIso()
+    };
+  }
+
   function sanitizeState(raw) {
     if (!raw || typeof raw !== 'object' || !Array.isArray(raw.tabs) || raw.tabs.length === 0) {
       return createDefaultState();
@@ -473,6 +493,12 @@
     var fallbackTs = raw.updatedAt || nowIso();
     var globalBundles = Array.isArray(raw.creditBundles)
       ? raw.creditBundles.map(function (b) { return sanitizeBundle(b, fallbackTs); })
+      : [];
+
+    var subscriptions = Array.isArray(raw.subscriptions)
+      ? raw.subscriptions
+          .filter(function (s) { return s && typeof s === 'object'; })
+          .map(function (s) { return sanitizeSubscription(s, fallbackTs); })
       : [];
 
     var seenBundleIds = {};
@@ -585,6 +611,7 @@
       trash: trash,
       trashPurged: sanitizeTrashPurged(raw.trashPurged),
       trashClearedAt: String(raw.trashClearedAt || ''),
+      subscriptions: subscriptions,
       creditBundles: globalBundles,
       tabs: tabs
     };
@@ -900,8 +927,9 @@
       });
     });
 
-    // 4. Объединяем глобальные кредиты
+    // 4. Объединяем глобальные кредиты и подписки
     var mergedBundles = mergeEntityArrays(loc.creditBundles, rem.creditBundles, mergedDeleted, localNewer);
+    var mergedSubscriptions = mergeEntityArrays(loc.subscriptions, rem.subscriptions, mergedDeleted, localNewer);
 
     // 5. Мета-поля (лимит карты, доход и общие настройки)
     var locMetaNewer = parseTs(loc.metaUpdatedAt) >= parseTs(rem.metaUpdatedAt);
@@ -936,6 +964,7 @@
       t.items.forEach(function (it) { existingIds[it.id] = true; });
     });
     mergedBundles.forEach(function (b) { existingIds[b.id] = true; });
+    mergedSubscriptions.forEach(function (s) { existingIds[s.id] = true; });
 
     // В v2 каждая запись - отдельная сущность: отбрасываем запись только если жива она сама,
     // не по родителю. Восстановленная категория не утягивает из корзины свои позиции
@@ -960,6 +989,7 @@
       trash: mergedTrash,
       trashPurged: mergedTrashPurged,
       trashClearedAt: mergedTrashClearedAt,
+      subscriptions: mergedSubscriptions,
       creditBundles: mergedBundles,
       tabs: mergedTabs
     });
@@ -1329,6 +1359,20 @@
     return true;
   }
 
+  /* Восстановление подписки из снимка корзины */
+  function restoreSubscriptionEntry(entry) {
+    var payload = entry.payload;
+    if (!payload || !payload.id) return false;
+    if (state.subscriptions.some(function (s) { return s.id === entry.entityId; })) return false;
+
+    var restored = sanitizeSubscription(payload, nowIso());
+    restored.id = entry.entityId;
+    restored.updatedAt = nowIso();
+    state.subscriptions.push(restored);
+    removeTombstone(restored.id);
+    return true;
+  }
+
   /* Восстановление одной записи без сохранения: успешная запись сразу убирается из корзины */
   function restoreEntryInternal(entry) {
     if (!entry) return false;
@@ -1338,6 +1382,7 @@
     else if (entry.kind === 'category') ok = restoreCategoryEntry(entry);
     else if (entry.kind === 'tab') ok = restoreTabEntry(entry);
     else if (entry.kind === 'bundle') ok = restoreBundleEntry(entry);
+    else if (entry.kind === 'subscription') ok = restoreSubscriptionEntry(entry);
     if (!ok) return false;
     state.trash = (state.trash || []).filter(function (t) { return t.id !== entry.id; });
     return true;
@@ -1706,6 +1751,29 @@
     };
   }
 
+  /* Итоги подписок: только активные, месячный и годовой эквивалент, ближайшая дата */
+  function calculateSubscriptionTotals() {
+    var monthlyRaw = 0;
+    var activeCount = 0;
+    var nearestDate = '';
+
+    state.subscriptions.forEach(function (s) {
+      if (!s.active) return;
+      activeCount++;
+      monthlyRaw += WM.utils.calcSubscriptionMonthly(s.amount, s.period);
+      if (s.nextDate && (!nearestDate || s.nextDate < nearestDate)) nearestDate = s.nextDate;
+    });
+
+    var monthly = Math.round(monthlyRaw * 100) / 100;
+    return {
+      monthly: monthly,
+      yearly: Math.round(monthly * 12 * 100) / 100,
+      activeCount: activeCount,
+      totalCount: state.subscriptions.length,
+      nearestDate: nearestDate
+    };
+  }
+
   WM.storage = {
     load: load,
     getState: function () { return state; },
@@ -1718,6 +1786,7 @@
     calculateTabTotals: calculateTabTotals,
     calculateAllTabsTotals: calculateAllTabsTotals,
     calculateGlobalCredits: calculateGlobalCredits,
+    calculateSubscriptionTotals: calculateSubscriptionTotals,
 
     getPrefs: function () {
       if (!state.prefs) state.prefs = createDefaultPrefs();
@@ -2553,6 +2622,74 @@
       return entry;
     },
 
+    /* Подписки: отдельные сущности верхнего уровня, не связаны с кредитами */
+    getSubscriptions: function () {
+      return state.subscriptions.slice();
+    },
+
+    addSubscription: function (payload) {
+      var p = payload || {};
+      var sub = sanitizeSubscription({
+        id: WM.utils.uid('sub'),
+        name: p.name,
+        amount: p.amount,
+        period: p.period,
+        nextDate: p.nextDate,
+        active: p.active,
+        note: p.note,
+        updatedAt: nowIso()
+      }, nowIso());
+      state.subscriptions.push(sub);
+      persist(false, false);
+      return sub;
+    },
+
+    updateSubscription: function (id, payload) {
+      var sub = state.subscriptions.find(function (s) { return s.id === id; });
+      if (!sub) return null;
+      var p = payload || {};
+      var clean = sanitizeSubscription({
+        id: sub.id,
+        name: p.name !== undefined ? p.name : sub.name,
+        amount: p.amount !== undefined ? p.amount : sub.amount,
+        period: p.period !== undefined ? p.period : sub.period,
+        nextDate: p.nextDate !== undefined ? p.nextDate : sub.nextDate,
+        active: p.active !== undefined ? p.active : sub.active,
+        note: p.note !== undefined ? p.note : sub.note,
+        updatedAt: nowIso()
+      }, nowIso());
+      sub.name = clean.name;
+      sub.amount = clean.amount;
+      sub.period = clean.period;
+      sub.nextDate = clean.nextDate;
+      sub.active = clean.active;
+      sub.note = clean.note;
+      sub.updatedAt = clean.updatedAt;
+      persist(false, false);
+      return sub;
+    },
+
+    /* Удаление подписки сразу в корзину, как у остальных сущностей */
+    deleteSubscription: function (id) {
+      var sub = state.subscriptions.find(function (s) { return s.id === id; });
+      if (!sub) return null;
+      var entry = makeTrashEntry('subscription', sub.id, cloneJson(sub), null, '', '', '');
+      markDeleted(sub.id);
+      state.subscriptions = state.subscriptions.filter(function (s) { return s.id !== id; });
+      upsertTrashEntry(entry);
+      persist(false, false);
+      return entry;
+    },
+
+    toggleSubscriptionActive: function (id) {
+      var sub = state.subscriptions.find(function (s) { return s.id === id; });
+      if (!sub) return false;
+      sub.active = !sub.active;
+      sub.updatedAt = nowIso();
+      persist(false, false);
+      return true;
+    },
+
     getTrash: function () {
       return (state.trash || []).slice();
     },
@@ -2596,7 +2733,7 @@
     restoreTrashGroup: function (groupId) {
       var gid = String(groupId || '');
       if (!gid) return null;
-      var order = { tab: 0, category: 1, item: 2, bundle: 3 };
+      var order = { tab: 0, category: 1, item: 2, bundle: 3, subscription: 4 };
       var group = (state.trash || []).filter(function (t) { return t.groupId === gid; });
       if (group.length === 0) return null;
       var primary = group.find(function (t) { return t.kind === 'tab'; }) ||

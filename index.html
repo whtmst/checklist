@@ -44,11 +44,33 @@
           <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
           <span class="btn-label-desktop" data-i18n="nav_search">Search</span>
         </button>
-        <button type="button" class="btn btn-ghost btn-icon" id="openCreditsModalBtn" data-i18n-title="nav_credits_title" title="Credits & card limit" aria-label="Credits">
-          <svg class="ico ico-mobile-only" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
-          <span class="btn-label-desktop" data-i18n="nav_credits">Credits</span>
-          <span class="topbar-pill hidden" id="topbarCreditsPill">0 ₼</span>
-        </button>
+        <div class="finance-menu-wrap" id="financeMenuWrap">
+          <button type="button" class="btn btn-ghost btn-icon" id="financeMenuBtn" data-i18n-title="finance_title" title="Credits & subscriptions" aria-label="Finance" aria-haspopup="true" aria-expanded="false">
+            <svg class="ico ico-mobile-only" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/><line x1="6" y1="15" x2="10" y2="15"/></svg>
+            <span class="btn-label-desktop" data-i18n="nav_finance">Finance</span>
+          </button>
+          <div class="finance-popover" id="financePopover" aria-hidden="true">
+            <div class="finance-popover-head" data-i18n="finance_title">Finance</div>
+            <div class="finance-row">
+              <div class="finance-row-main">
+                <span class="finance-row-label" data-i18n="finance_credits">Credits</span>
+                <span class="finance-row-value" id="financeCreditsValue">0 ₼/mo</span>
+              </div>
+              <button type="button" class="btn btn-secondary btn-sm" id="financeOpenCreditsBtn" data-i18n="finance_open">Open</button>
+            </div>
+            <div class="finance-row">
+              <div class="finance-row-main">
+                <span class="finance-row-label" data-i18n="finance_subscriptions">Subscriptions</span>
+                <span class="finance-row-value" id="financeSubscriptionsValue">0 ₼/mo</span>
+              </div>
+              <button type="button" class="btn btn-secondary btn-sm" id="financeOpenSubscriptionsBtn" data-i18n="finance_open">Open</button>
+            </div>
+            <div class="finance-total">
+              <span data-i18n="finance_total">Total per month</span>
+              <span class="finance-total-value" id="financeTotalValue">0 ₼/mo</span>
+            </div>
+          </div>
+        </div>
         <button type="button" class="btn btn-ghost btn-icon" id="quickSyncBtn" data-i18n-title="nav_sync_title" title="Sync with cloud" aria-label="Sync">
           <span class="sync-indicator" id="syncIndicator"></span>
           <span class="btn-label-desktop" data-i18n="nav_sync">Sync</span>
@@ -325,6 +347,47 @@
         </div>
 
         <div class="global-credits-list" id="globalCreditsList"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- МОДАЛКА: Подписки (регулярные списания, не долг) -->
+  <div class="modal-backdrop" id="subscriptionsModal" aria-hidden="true">
+    <div class="modal-box modal-box--xl" role="dialog" aria-modal="true" aria-labelledby="subscriptionsModalTitle">
+      <div class="modal-header">
+        <div>
+          <div class="section-kicker">SUBSCRIPTIONS // RECURRING</div>
+          <h3 id="subscriptionsModalTitle" data-i18n="subs_title">Subscriptions</h3>
+        </div>
+        <button type="button" class="modal-close" data-close-modal="subscriptionsModal" aria-label="Close">✕</button>
+      </div>
+      <div class="modal-form">
+        <div class="credits-kpi-grid subs-kpi-grid">
+          <div class="summary-card summary-card--primary">
+            <div class="summary-label" data-i18n="subs_monthly">Per month</div>
+            <div class="summary-value" id="subsMonthlyKpi">0 ₼</div>
+            <div class="summary-meta" id="subsNearestKpi"></div>
+          </div>
+          <div class="summary-card">
+            <div class="summary-label" data-i18n="subs_yearly">Per year</div>
+            <div class="summary-value" id="subsYearlyKpi">0 ₼</div>
+          </div>
+          <div class="summary-card">
+            <div class="summary-label" data-i18n="subs_active_count">Active</div>
+            <div class="summary-value" id="subsActiveKpi">0</div>
+            <div class="summary-meta" id="subsTotalKpi"></div>
+          </div>
+        </div>
+
+        <div class="credits-toolbar">
+          <div class="credits-filter-pills" id="subscriptionsFilter">
+            <button type="button" class="tab-chip active" data-subs-filter="active" data-i18n="subs_filter_active">Active</button>
+            <button type="button" class="tab-chip" data-subs-filter="all" data-i18n="subs_filter_all">All</button>
+          </div>
+          <button type="button" class="btn btn-accent btn-sm" id="addSubscriptionBtn"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg><span data-i18n="subs_add">Add</span></button>
+        </div>
+
+        <div class="subscriptions-list" id="subscriptionsList"></div>
       </div>
     </div>
   </div>
@@ -791,6 +854,15 @@
         <div class="sync-divider"></div>
 
         <div class="sync-panel">
+          <div class="section-kicker" data-i18n="subs_title">SUBSCRIPTIONS</div>
+          <p class="form-hint" data-i18n="subs_settings_hint">Recurring payments like music, cloud storage or AI plans. They are tracked separately from credits and never added to your debt.</p>
+          <div class="prefs-list" id="subscriptionsPrefsList"></div>
+          <button type="button" class="btn btn-secondary btn-sm" id="addSubscriptionPrefBtn" data-i18n="subs_add">+ Add</button>
+        </div>
+
+        <div class="sync-divider"></div>
+
+        <div class="sync-panel">
           <div class="section-kicker" data-i18n="trash_kicker">TRASH</div>
           <p class="form-hint" id="trashRetentionHint"></p>
           <div class="form-row-2">
@@ -989,6 +1061,65 @@
     </div>
   </div>
 
+  <!-- МОДАЛКА: Добавить / Редактировать подписку (после настроек, чтобы Escape закрывал её первой) -->
+  <div class="modal-backdrop" id="subscriptionModal" aria-hidden="true">
+    <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="subscriptionModalTitle">
+      <div class="modal-header">
+        <h3 id="subscriptionModalTitle">New subscription</h3>
+        <button type="button" class="modal-close" data-close-modal="subscriptionModal" aria-label="Close">✕</button>
+      </div>
+      <form id="subscriptionForm" class="modal-form">
+        <input type="hidden" id="subscriptionIdInput">
+
+        <div class="form-group">
+          <label class="form-label" for="subscriptionPresetSelect" data-i18n="subs_preset_label">Service</label>
+          <select class="select" id="subscriptionPresetSelect"></select>
+        </div>
+
+        <div class="form-group hidden" id="subscriptionCustomNameGroup">
+          <label class="form-label" for="subscriptionNameInput" data-i18n="subs_custom_name">Custom name</label>
+          <input type="text" class="input" id="subscriptionNameInput" maxlength="100" data-i18n-placeholder="subs_ph_name" placeholder="e.g., Music box">
+        </div>
+
+        <div class="form-row-2">
+          <div class="form-group">
+            <label class="form-label" for="subscriptionAmountInput"><span data-i18n="subs_amount">Amount</span> (<span class="js-currency-symbol">₼</span>) *</label>
+            <input type="number" class="input input-mono" id="subscriptionAmountInput" min="0" step="0.01" placeholder="0" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="subscriptionPeriodSelect" data-i18n="subs_period">Billing period</label>
+            <select class="select" id="subscriptionPeriodSelect"></select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="subscriptionNextDateInput" data-i18n="subs_next_date">Next payment date</label>
+          <input type="date" class="input input-mono" id="subscriptionNextDateInput">
+        </div>
+
+        <div class="form-check-row">
+          <label class="checkbox-label">
+            <input type="checkbox" id="subscriptionActiveInput" checked>
+            <span data-i18n="subs_active_label">Active subscription</span>
+          </label>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="subscriptionNoteInput" data-i18n="subs_note">Note</label>
+          <textarea class="textarea" id="subscriptionNoteInput" rows="3" data-i18n-placeholder="subs_ph_note" placeholder="Plan, card, family sharing..."></textarea>
+        </div>
+
+        <div class="modal-actions modal-actions--split">
+          <button type="button" class="btn btn-danger hidden" id="deleteSubscriptionBtn" data-i18n="subs_delete">Delete</button>
+          <div class="modal-actions-right">
+            <button type="button" class="btn btn-ghost" data-close-modal="subscriptionModal" data-i18n="btn_cancel">Cancel</button>
+            <button type="submit" class="btn btn-accent" data-i18n="btn_save">Save</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- МОДАЛКА: Корзина удалённых сущностей (после настроек, чтобы открываться поверх них) -->
   <div class="modal-backdrop" id="trashModal" aria-hidden="true">
     <div class="modal-box modal-box--xl" role="dialog" aria-modal="true" aria-labelledby="trashModalTitle">
@@ -1010,6 +1141,7 @@
             <button type="button" class="tab-chip" data-trash-filter="category" data-i18n="trash_kind_category">Categories</button>
             <button type="button" class="tab-chip" data-trash-filter="tab" data-i18n="trash_kind_tab">Tabs</button>
             <button type="button" class="tab-chip" data-trash-filter="bundle" data-i18n="trash_kind_bundle">Credits</button>
+            <button type="button" class="tab-chip" data-trash-filter="subscription" data-i18n="trash_kind_subscription">Subscriptions</button>
           </div>
           <button type="button" class="btn btn-danger btn-sm" id="trashEmptyBtn" data-i18n="trash_clear_all">Empty trash</button>
         </div>

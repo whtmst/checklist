@@ -23,6 +23,7 @@
 
   var creditsTypeFilter = 'all';
   var trashKindFilter = 'all';
+  var subscriptionsFilter = 'active';
   var archiveTabFilter = '__all__';
   var archiveStatusFilter = '';
   var archivePayFilter = '';
@@ -291,7 +292,7 @@
   }
 
   function tryCloseModal(id, force) {
-    var guarded = ['itemModal', 'bundleModal', 'categoryModal', 'tabModal'];
+    var guarded = ['itemModal', 'bundleModal', 'categoryModal', 'tabModal', 'subscriptionModal'];
     if (!force && guarded.indexOf(id) !== -1 && isFormDirty(id)) {
       if (id === 'itemModal' && !document.getElementById('itemIdInput').value) {
         saveNewItemDraft();
@@ -581,6 +582,8 @@
         WM.storage.toggleBundleChecked(bundleId, checked);
         refreshUI();
       },
+      onEditSubscription: function (subId) { openSubscriptionModal(subId); },
+      onDeleteSubscription: function (subId, subName) { confirmDeleteSubscription(subId, subName, false); },
       onResetFilters: function () { resetFilters(true); },
       onRenderDrawerGallery: setupDrawerGallery
     };
@@ -693,6 +696,9 @@
 
     if (isModalOpen('creditsModal')) {
       WM.render.renderGlobalCreditsModal(creditsTypeFilter, handlers);
+    }
+    if (isModalOpen('subscriptionsModal')) {
+      WM.render.renderSubscriptionsModal(subscriptionsFilter, handlers);
     }
     if (isModalOpen('archiveModal')) {
       refreshArchiveModal();
@@ -1269,6 +1275,88 @@
     openModal('creditsModal');
   }
 
+  /* Поповер «Финансы» в шапке: открытие, закрытие и суммы */
+  function setFinancePopoverOpen(isOpen) {
+    var pop = document.getElementById('financePopover');
+    var btn = document.getElementById('financeMenuBtn');
+    if (!pop || !btn) return;
+    pop.classList.toggle('open', !!isOpen);
+    pop.setAttribute('aria-hidden', isOpen ? 'false' : 'true');
+    btn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+  }
+
+  function toggleFinancePopover() {
+    var pop = document.getElementById('financePopover');
+    var willOpen = !(pop && pop.classList.contains('open'));
+    if (willOpen && WM.render.renderFinancePopover) WM.render.renderFinancePopover();
+    setFinancePopoverOpen(willOpen);
+  }
+
+  function openSubscriptionsModal() {
+    WM.render.renderSubscriptionsModal(subscriptionsFilter, getCommonHandlers());
+    openModal('subscriptionsModal');
+  }
+
+  function openSubscriptionModal(subId) {
+    var sub = subId
+      ? WM.storage.getSubscriptions().find(function (s) { return s.id === subId; })
+      : null;
+
+    document.getElementById('subscriptionModalTitle').textContent =
+      WM.i18n.t(sub ? 'subs_modal_edit' : 'subs_modal_new');
+    document.getElementById('subscriptionIdInput').value = sub ? sub.id : '';
+
+    var presetSel = document.getElementById('subscriptionPresetSelect');
+    presetSel.innerHTML = '';
+    WM.CONFIG.SUBSCRIPTION_PRESETS.forEach(function (name) {
+      var opt = document.createElement('option');
+      opt.value = name;
+      opt.textContent = name;
+      presetSel.appendChild(opt);
+    });
+    var customOpt = document.createElement('option');
+    customOpt.value = '__custom__';
+    customOpt.textContent = WM.i18n.t('subs_custom_name');
+    presetSel.appendChild(customOpt);
+
+    var subName = sub ? sub.name : '';
+    var isPreset = WM.CONFIG.SUBSCRIPTION_PRESETS.indexOf(subName) !== -1;
+    presetSel.value = isPreset ? subName : '__custom__';
+    document.getElementById('subscriptionNameInput').value = isPreset ? '' : subName;
+    document.getElementById('subscriptionCustomNameGroup').classList.toggle('hidden', isPreset);
+
+    document.getElementById('subscriptionAmountInput').value = sub && sub.amount > 0 ? sub.amount : '';
+
+    var periodSel = document.getElementById('subscriptionPeriodSelect');
+    periodSel.innerHTML = '';
+    WM.CONFIG.SUBSCRIPTION_PERIODS.forEach(function (p) {
+      var opt = document.createElement('option');
+      opt.value = p.id;
+      opt.textContent = WM.i18n.t(p.labelKey);
+      periodSel.appendChild(opt);
+    });
+    periodSel.value = sub ? sub.period : 'month';
+
+    document.getElementById('subscriptionNextDateInput').value = sub ? sub.nextDate : '';
+    document.getElementById('subscriptionActiveInput').checked = sub ? !!sub.active : true;
+    document.getElementById('subscriptionNoteInput').value = sub ? sub.note : '';
+    document.getElementById('deleteSubscriptionBtn').classList.toggle('hidden', !sub);
+
+    openModal('subscriptionModal');
+    captureFormSnapshot('subscriptionModal');
+  }
+
+  /* Удаление подписки с подтверждением: уходит в корзину, форма закрывается при необходимости */
+  function confirmDeleteSubscription(subId, subName, closeForm) {
+    if (!subId) return false;
+    if (!confirm(WM.i18n.t('confirm_delete_sub', { name: subName || '' }))) return false;
+    var entry = WM.storage.deleteSubscription(subId);
+    if (closeForm) closeModal('subscriptionModal');
+    refreshUI();
+    showTrashUndo(entry, WM.i18n.t('toast_sub_deleted'));
+    return true;
+  }
+
   function getArchiveView() {
     return { tabId: archiveTabFilter, status: archiveStatusFilter, pay: archivePayFilter };
   }
@@ -1376,9 +1464,9 @@
     return false;
   }
 
-  function showTrashUndo(entry) {
+  function showTrashUndo(entry, message) {
     if (!entry) return;
-    showToast(WM.i18n.t('toast_trashed'), WM.i18n.t('toast_undo'), function () {
+    showToast(message || WM.i18n.t('toast_trashed'), WM.i18n.t('toast_undo'), function () {
       if (entry.groupId) {
         var result = WM.storage.restoreTrashGroup(entry.groupId);
         refreshUI();
@@ -1562,6 +1650,13 @@
         if (WM.storage.toggleBuiltinCreditHidden(typeId)) {
           refreshUI();
         }
+      },
+      onEditSubscriptionPref: function (subId) { openSubscriptionModal(subId); },
+      onToggleSubscriptionPref: function (subId) {
+        if (WM.storage.toggleSubscriptionActive(subId)) refreshUI();
+      },
+      onDeleteSubscriptionPref: function (subId, subName) {
+        confirmDeleteSubscription(subId, subName, false);
       },
       isNinjaRatesOpen: function () {
         return ninjaRatesPanelOpen;
@@ -1883,6 +1978,11 @@
         }
       }
       if (e.key === 'Escape') {
+        var finPop = document.getElementById('financePopover');
+        if (finPop && finPop.classList.contains('open')) {
+          setFinancePopoverOpen(false);
+          return;
+        }
         var lb = document.getElementById('photoLightbox');
         if (lb && lb.classList.contains('open')) {
           closePhotoLightbox();
@@ -1920,7 +2020,37 @@
       document.body.classList.remove('printing-drawer');
     });
 
-    document.getElementById('openCreditsModalBtn').addEventListener('click', openCreditsModal);
+    // «Финансы»: поповер с кредитами, подписками и итогом за месяц
+    document.getElementById('financeMenuBtn').addEventListener('click', function (e) {
+      e.stopPropagation();
+      toggleFinancePopover();
+    });
+    document.getElementById('financeOpenCreditsBtn').addEventListener('click', function () {
+      setFinancePopoverOpen(false);
+      openCreditsModal();
+    });
+    document.getElementById('financeOpenSubscriptionsBtn').addEventListener('click', function () {
+      setFinancePopoverOpen(false);
+      openSubscriptionsModal();
+    });
+    document.addEventListener('click', function (e) {
+      if (e.target.closest && e.target.closest('#financeMenuWrap')) return;
+      setFinancePopoverOpen(false);
+    });
+
+    document.getElementById('addSubscriptionBtn').addEventListener('click', function () {
+      openSubscriptionModal(null);
+    });
+    document.getElementById('addSubscriptionPrefBtn').addEventListener('click', function () {
+      openSubscriptionModal(null);
+    });
+    document.getElementById('subscriptionsFilter').addEventListener('click', function (e) {
+      var chip = e.target.closest('[data-subs-filter]');
+      if (!chip) return;
+      subscriptionsFilter = chip.getAttribute('data-subs-filter');
+      WM.render.renderSubscriptionsModal(subscriptionsFilter, getCommonHandlers());
+    });
+
     document.getElementById('addBundleFromCreditsBtn').addEventListener('click', function () {
       openBundleModal(null);
     });
@@ -2464,6 +2594,53 @@
         refreshUI();
         showTrashUndo(entry);
       }
+    });
+
+    // Подписка: сохранение и удаление
+    document.getElementById('subscriptionPresetSelect').addEventListener('change', function (e) {
+      var isCustom = e.target.value === '__custom__';
+      document.getElementById('subscriptionCustomNameGroup').classList.toggle('hidden', !isCustom);
+      if (isCustom) document.getElementById('subscriptionNameInput').focus();
+    });
+
+    document.getElementById('subscriptionForm').addEventListener('submit', function (e) {
+      e.preventDefault();
+      var preset = document.getElementById('subscriptionPresetSelect').value;
+      var name = preset === '__custom__'
+        ? document.getElementById('subscriptionNameInput').value.trim()
+        : preset;
+      if (!name) {
+        showToast(WM.i18n.t('subs_need_name'));
+        document.getElementById('subscriptionNameInput').focus();
+        return;
+      }
+      var amount = parseFloat(document.getElementById('subscriptionAmountInput').value);
+      if (!isFinite(amount) || amount < 0) {
+        showToast(WM.i18n.t('subs_need_amount'));
+        document.getElementById('subscriptionAmountInput').focus();
+        return;
+      }
+      var payload = {
+        name: name,
+        amount: amount,
+        period: document.getElementById('subscriptionPeriodSelect').value,
+        nextDate: document.getElementById('subscriptionNextDateInput').value,
+        active: document.getElementById('subscriptionActiveInput').checked,
+        note: document.getElementById('subscriptionNoteInput').value
+      };
+      var editId = document.getElementById('subscriptionIdInput').value;
+      if (editId) WM.storage.updateSubscription(editId, payload);
+      else WM.storage.addSubscription(payload);
+      closeModal('subscriptionModal');
+      refreshUI();
+      showToast(WM.i18n.t('toast_sub_saved'));
+    });
+
+    document.getElementById('deleteSubscriptionBtn').addEventListener('click', function () {
+      var id = document.getElementById('subscriptionIdInput').value;
+      if (!id) return;
+      var sub = WM.storage.getSubscriptions().find(function (s) { return s.id === id; });
+      confirmDeleteSubscription(id, sub ? sub.name : '', true);
     });
 
     document.getElementById('toggleBundlePaidOffBtn').addEventListener('click', function () {

@@ -62,6 +62,29 @@
     NINJA_TERMS: [3, 6, 12, 18, 22],
     DEFAULT_NINJA_RATES: { 3: 6, 6: 10, 12: 17, 18: 24, 22: 28 },
 
+    /* Периоды списания подписок: месяц, год и неделя */
+    SUBSCRIPTION_PERIODS: [
+      { id: 'month', labelKey: 'subs_period_month' },
+      { id: 'year', labelKey: 'subs_period_year' },
+      { id: 'week', labelKey: 'subs_period_week' }
+    ],
+
+    /* Пресеты названий сервисов для формы подписки (только названия, без цен) */
+    SUBSCRIPTION_PRESETS: [
+      'Yandex Music',
+      'Yandex Plus',
+      'Netflix',
+      'Spotify',
+      'YouTube Premium',
+      'Telegram Premium',
+      'ChatGPT Plus',
+      'Claude Pro',
+      'iCloud+',
+      'Google One',
+      'Dropbox',
+      'Notion'
+    ],
+
     REPO_URL: 'https://github.com/whtmst/checklist',
     DISCUSSIONS_URL: 'https://github.com/whtmst/checklist/discussions',
     ISSUES_URL: 'https://github.com/whtmst/checklist/issues',
@@ -100,6 +123,14 @@
     toNumber: function (val) {
       var n = parseFloat(val);
       return isFinite(n) && n >= 0 ? Math.round(n * 100) / 100 : 0;
+    },
+
+    /* Месячный эквивалент подписки: месяц как есть, год / 12, неделя * 52 / 12 */
+    calcSubscriptionMonthly: function (amount, period) {
+      var n = Number(amount) || 0;
+      if (period === 'year') return n / 12;
+      if (period === 'week') return n * 52 / 12;
+      return n;
     },
 
     getCurrency: function () {

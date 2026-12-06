@@ -245,19 +245,7 @@
 
   function renderSummary(tab, isAllMode, state) {
     var totals = isAllMode ? WM.storage.calculateAllTabsTotals() : WM.storage.calculateTabTotals(tab);
-    var globalSummary = WM.storage.calculateGlobalCredits();
     var fmt = WM.utils.formatMoney;
-
-    var pill = document.getElementById('topbarCreditsPill');
-    if (globalSummary.monthlyTotal > 0) {
-      pill.textContent = fmt(globalSummary.monthlyTotal) + WM.i18n.t('pill_per_month');
-      pill.classList.remove('hidden');
-    } else if (globalSummary.graceTotal > 0) {
-      pill.textContent = fmt(globalSummary.graceTotal);
-      pill.classList.remove('hidden');
-    } else {
-      pill.classList.add('hidden');
-    }
 
     document.getElementById('statSpent').textContent = fmt(totals.spentTotal);
     var spentParts = [WM.i18n.t('sum_checked_of', { a: totals.checkedItemsCount, b: totals.totalItemsCount })];
@@ -288,6 +276,21 @@
         : (prov === 'dropbox' ? 'LOCAL + DROPBOX' : 'LOCAL ONLY'));
       provEl.textContent = 'WM_CHECKLIST // ' + suffix;
     }
+  }
+
+  /* Суммы поповера «Финансы» в шапке: кредиты, подписки и общий итог за месяц */
+  function renderFinancePopover() {
+    var credits = WM.storage.calculateGlobalCredits();
+    var subs = WM.storage.calculateSubscriptionTotals();
+    var fmt = WM.utils.formatMoney;
+    var perMonth = function (v) { return WM.i18n.t('subs_per_month', { v: fmt(v) }); };
+
+    var creditsEl = document.getElementById('financeCreditsValue');
+    if (creditsEl) creditsEl.textContent = perMonth(credits.monthlyTotal);
+    var subsEl = document.getElementById('financeSubscriptionsValue');
+    if (subsEl) subsEl.textContent = perMonth(subs.monthly);
+    var totalEl = document.getElementById('financeTotalValue');
+    if (totalEl) totalEl.textContent = perMonth(credits.monthlyTotal + subs.monthly);
   }
 
   function renderFilterOptions(tab, filters, isAllMode, state) {
@@ -915,6 +918,105 @@
     });
   }
 
+  /* Просрочка подписки: дата следующего платежа раньше сегодняшней */
+  function isSubscriptionOverdue(sub) {
+    if (!sub || !sub.nextDate) return false;
+    var now = new Date();
+    var pad = function (n) { return n < 10 ? '0' + n : String(n); };
+    var today = now.getFullYear() + '-' + pad(now.getMonth() + 1) + '-' + pad(now.getDate());
+    return sub.nextDate < today;
+  }
+
+  /* Модалка подписок: KPI, фильтр «активные / все» и карточки */
+  function renderSubscriptionsModal(filter, handlers) {
+    var tr = WM.i18n.t;
+    var fmt = WM.utils.formatMoney;
+    var totals = WM.storage.calculateSubscriptionTotals();
+
+    var monthlyEl = document.getElementById('subsMonthlyKpi');
+    if (monthlyEl) monthlyEl.textContent = fmt(totals.monthly);
+    var yearlyEl = document.getElementById('subsYearlyKpi');
+    if (yearlyEl) yearlyEl.textContent = fmt(totals.yearly);
+    var activeEl = document.getElementById('subsActiveKpi');
+    if (activeEl) activeEl.textContent = String(totals.activeCount);
+    var totalEl = document.getElementById('subsTotalKpi');
+    if (totalEl) totalEl.textContent = tr('subs_total_count', { n: totals.totalCount });
+    var nearestEl = document.getElementById('subsNearestKpi');
+    if (nearestEl) {
+      nearestEl.textContent = totals.nearestDate
+        ? tr('subs_nearest', { date: WM.utils.formatDateRu(totals.nearestDate) })
+        : tr('subs_no_date');
+    }
+
+    document.querySelectorAll('#subscriptionsFilter [data-subs-filter]').forEach(function (btn) {
+      btn.classList.toggle('active', btn.getAttribute('data-subs-filter') === filter);
+    });
+
+    var listEl = document.getElementById('subscriptionsList');
+    if (!listEl) return;
+    listEl.innerHTML = '';
+
+    var list = WM.storage.getSubscriptions().filter(function (s) {
+      return filter === 'all' || s.active;
+    });
+
+    if (list.length === 0) {
+      var empty = el('div', 'empty-state');
+      empty.appendChild(el('p', '', tr('subs_empty')));
+      listEl.appendChild(empty);
+      return;
+    }
+
+    list.forEach(function (sub) {
+      var card = el('article', 'bundle-card sub-card' + (sub.active ? ' is-active' : ' is-inactive'));
+
+      var top = el('div', 'bundle-card-top');
+      var info = el('div', 'sub-card-info');
+
+      var badges = el('div', 'item-badges');
+      badges.style.marginBottom = '4px';
+      badges.appendChild(el('span', 'badge badge-store', tr('subs_period_' + sub.period)));
+      if (!sub.active) badges.appendChild(el('span', 'badge badge-note-hint', tr('subs_status_paused')));
+      if (isSubscriptionOverdue(sub)) badges.appendChild(el('span', 'badge sub-badge-overdue', tr('subs_overdue')));
+      info.appendChild(badges);
+
+      info.appendChild(el('div', 'bundle-name', sub.name));
+      if (sub.note) info.appendChild(el('div', 'item-price-sub', sub.note));
+
+      var actions = el('div', 'pref-row-actions');
+      var editBtn = el('button', 'icon-action');
+      editBtn.type = 'button';
+      editBtn.title = tr('subs_edit');
+      editBtn.appendChild(createPencilIcon());
+      editBtn.addEventListener('click', function () { handlers.onEditSubscription(sub.id); });
+      actions.appendChild(editBtn);
+
+      var delBtn = el('button', 'icon-action icon-action--danger');
+      delBtn.type = 'button';
+      delBtn.title = tr('subs_delete');
+      delBtn.appendChild(createTrashIcon());
+      delBtn.addEventListener('click', function () { handlers.onDeleteSubscription(sub.id, sub.name); });
+      actions.appendChild(delBtn);
+
+      top.appendChild(info);
+      top.appendChild(actions);
+      card.appendChild(top);
+
+      var metrics = el('div', 'bundle-metrics');
+      metrics.appendChild(createMetricSpan(tr('subs_amount'), fmt(sub.amount) + ' / ' + tr('subs_period_' + sub.period)));
+      metrics.appendChild(createMetricSpan(
+        tr('subs_monthly'),
+        tr('subs_per_month', { v: fmt(WM.utils.calcSubscriptionMonthly(sub.amount, sub.period)) })
+      ));
+      if (sub.nextDate) {
+        metrics.appendChild(createMetricSpan(tr('subs_next_date'), WM.utils.formatDateRu(sub.nextDate)));
+      }
+      card.appendChild(metrics);
+
+      listEl.appendChild(card);
+    });
+  }
+
   function renderSortableManagerList(container, entries, callbacks) {
     container.innerHTML = '';
     if (entries.length === 0) {
@@ -1387,6 +1489,48 @@
       });
     }
 
+    // Подписки: список в стиле магазинов (правка, пауза, удаление в корзину)
+    var subsList = document.getElementById('subscriptionsPrefsList');
+    if (subsList) {
+      subsList.innerHTML = '';
+      var subs = WM.storage.getSubscriptions();
+      if (subs.length === 0) {
+        subsList.appendChild(el('span', 'form-hint', WM.i18n.t('subs_empty')));
+      }
+      subs.forEach(function (sub) {
+        var row = el('div', 'pref-row' + (sub.active ? '' : ' is-hidden-pref'));
+        var left = el('div', 'pref-row-left');
+        left.appendChild(el('span', 'pref-row-name', sub.name));
+        left.appendChild(el('span', 'pref-row-tag', WM.utils.formatMoney(sub.amount) + ' / ' + WM.i18n.t('subs_period_' + sub.period)));
+        row.appendChild(left);
+
+        var actions = el('div', 'pref-row-actions');
+        var editBtn = el('button', 'icon-action');
+        editBtn.type = 'button';
+        editBtn.title = WM.i18n.t('subs_edit');
+        editBtn.appendChild(createPencilIcon());
+        editBtn.addEventListener('click', function () { handlers.onEditSubscriptionPref(sub.id); });
+        actions.appendChild(editBtn);
+
+        var eyeBtn = el('button', 'icon-action');
+        eyeBtn.type = 'button';
+        eyeBtn.title = WM.i18n.t(sub.active ? 'tip_hide' : 'tip_show');
+        eyeBtn.appendChild(createEyeIcon(!sub.active));
+        eyeBtn.addEventListener('click', function () { handlers.onToggleSubscriptionPref(sub.id); });
+        actions.appendChild(eyeBtn);
+
+        var delBtn = el('button', 'icon-action icon-action--danger');
+        delBtn.type = 'button';
+        delBtn.title = WM.i18n.t('subs_delete');
+        delBtn.appendChild(createTrashIcon());
+        delBtn.addEventListener('click', function () { handlers.onDeleteSubscriptionPref(sub.id, sub.name); });
+        actions.appendChild(delBtn);
+
+        row.appendChild(actions);
+        subsList.appendChild(row);
+      });
+    }
+
     // Корзина: срок хранения и счётчик
     var trashSel = document.getElementById('trashRetentionSelect');
     if (trashSel) {
@@ -1619,6 +1763,7 @@
     if (entry.kind === 'category') return String(entry.payload.name || '');
     if (entry.kind === 'tab') return String(entry.payload.name || '');
     if (entry.kind === 'bundle') return String(entry.payload.name || '');
+    if (entry.kind === 'subscription') return String(entry.payload.name || '');
     return '';
   }
 
@@ -1648,12 +1793,12 @@
     // Счётчик по типам, только ненулевые: "Корзина - 5 позиций · 2 категории"
     var counter = document.getElementById('trashCounter');
     if (counter) {
-      var counts = { item: 0, category: 0, tab: 0, bundle: 0 };
+      var counts = { item: 0, category: 0, tab: 0, bundle: 0, subscription: 0 };
       (state.trash || []).forEach(function (entry) {
         if (counts[entry.kind] !== undefined) counts[entry.kind]++;
       });
       var countParts = [];
-      ['item', 'category', 'tab', 'bundle'].forEach(function (kind) {
+      ['item', 'category', 'tab', 'bundle', 'subscription'].forEach(function (kind) {
         if (!counts[kind]) return;
         countParts.push(counts[kind] + ' ' + pluralForm(tr('trash_counter_' + kind), counts[kind]));
       });
@@ -1722,6 +1867,7 @@
       var tab = WM.storage.getActiveTab();
       renderTabs(state, handlers);
       renderSummary(tab, isAllMode, state);
+      renderFinancePopover();
       renderFilterOptions(tab, filters, isAllMode, state);
 
       var addItemBtn = document.getElementById('addItemBtn');
@@ -1754,6 +1900,8 @@
       }
     },
     renderItemDrawer: renderItemDrawer,
+    renderFinancePopover: renderFinancePopover,
+    renderSubscriptionsModal: renderSubscriptionsModal,
     renderGlobalCreditsModal: renderGlobalCreditsModal,
     renderTabsManager: renderTabsManager,
     renderCategoriesManager: renderCategoriesManager,
