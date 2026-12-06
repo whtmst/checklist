@@ -186,7 +186,7 @@ body.modal-open {
   padding: 8px 10px;
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-sm);
-  background-color: var(--bg-input);
+  background-color: var(--bg-surface);
 }
 
 .finance-row-main {
@@ -566,6 +566,7 @@ body.modal-open {
   font-weight: 600;
   letter-spacing: 0.06em;
   color: var(--accent);
+  text-transform: uppercase;
 }
 
 .section-title {

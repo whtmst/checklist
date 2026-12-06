@@ -62,26 +62,27 @@
     NINJA_TERMS: [3, 6, 12, 18, 22],
     DEFAULT_NINJA_RATES: { 3: 6, 6: 10, 12: 17, 18: 24, 22: 28 },
 
-    /* Периоды списания подписок: месяц, год и неделя */
+    /* Периоды списания подписок: месяц и год */
     SUBSCRIPTION_PERIODS: [
       { id: 'month', labelKey: 'subs_period_month' },
-      { id: 'year', labelKey: 'subs_period_year' },
-      { id: 'week', labelKey: 'subs_period_week' }
+      { id: 'year', labelKey: 'subs_period_year' }
     ],
 
     /* Пресеты названий сервисов для формы подписки (только названия, без цен) */
     SUBSCRIPTION_PRESETS: [
-      'Yandex Music',
-      'Yandex Plus',
-      'Netflix',
+      'Яндекс Музыка',
+      'Яндекс Плюс',
       'Spotify',
+      'Netflix',
       'YouTube Premium',
       'Telegram Premium',
       'ChatGPT Plus',
       'Claude Pro',
-      'iCloud+',
-      'Google One',
+      'Google AI Pro',
+      'SuperGrok',
+      'OpenCode Go',
       'Dropbox',
+      'iCloud+',
       'Notion'
     ],
 
