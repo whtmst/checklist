@@ -243,18 +243,11 @@
     return res;
   }
 
-  /* Все ID, которые хранит корзина: сама сущность и вложенные категории/позиции */
+  /* Все ID, которые хранит корзина: в v2 каждая сущность - отдельная запись */
   function collectTrashIds(entries) {
     var ids = {};
     (entries || []).forEach(function (entry) {
-      if (!entry) return;
-      if (entry.entityId) ids[entry.entityId] = true;
-      if (entry.kind === 'category') {
-        (entry.payload.items || []).forEach(function (it) { if (it && it.id) ids[it.id] = true; });
-      } else if (entry.kind === 'tab' && entry.payload.tab) {
-        (entry.payload.tab.categories || []).forEach(function (c) { if (c && c.id) ids[c.id] = true; });
-        (entry.payload.tab.items || []).forEach(function (it) { if (it && it.id) ids[it.id] = true; });
-      }
+      if (entry && entry.entityId) ids[entry.entityId] = true;
     });
     return ids;
   }
@@ -271,44 +264,186 @@
     return res;
   }
 
+  function sanitizeTrashOrigin(origin) {
+    var o = (origin && typeof origin === 'object') ? origin : {};
+    return {
+      tabId: String(o.tabId || ''),
+      categoryId: String(o.categoryId || ''),
+      tabName: String(o.tabName || ''),
+      categoryName: String(o.categoryName || '')
+    };
+  }
+
+  /* Нормализованная запись корзины v2: одна сущность на запись */
+  function normalizeTrashEntry(entry) {
+    return {
+      id: String(entry.id || WM.utils.uid('trash')),
+      kind: entry.kind,
+      entityId: String(entry.entityId),
+      groupId: String(entry.groupId || WM.utils.uid('trashgrp')),
+      deletedAt: String(entry.deletedAt || nowIso()),
+      origin: sanitizeTrashOrigin(entry.origin),
+      payload: entry.payload,
+      previousBundleId: String(entry.previousBundleId || '')
+    };
+  }
+
+  /* Читает записи v2 и разворачивает старые составные записи v1 в отдельные сущности */
   function sanitizeTrash(rawTrash) {
-    var out = [];
-    if (!Array.isArray(rawTrash)) return out;
-    var seen = {};
+    var map = {};
+    if (!Array.isArray(rawTrash)) return [];
+
+    function add(entry) {
+      var key = entry.kind + ':' + entry.entityId;
+      var current = map[key];
+      if (!current) {
+        map[key] = entry;
+        return;
+      }
+      var newTs = parseTs(entry.deletedAt);
+      var curTs = parseTs(current.deletedAt);
+      if (newTs > curTs || (newTs === curTs && String(entry.id) > String(current.id))) {
+        map[key] = entry;
+      }
+    }
+
     rawTrash.forEach(function (entry) {
       if (!entry || typeof entry !== 'object') return;
       var kind = ['item', 'category', 'tab', 'bundle'].indexOf(entry.kind) !== -1 ? entry.kind : '';
-      var entityId = String(entry.entityId || '');
       var payload = entry.payload;
-      if (!kind || !entityId || !payload || typeof payload !== 'object') return;
+      if (!kind || !payload || typeof payload !== 'object') return;
 
-      // Проверяем форму снимка, чтобы битая запись не ломала восстановление
+      var origin = sanitizeTrashOrigin(entry.origin);
+      var deletedAt = String(entry.deletedAt || nowIso());
+      var groupId = String(entry.groupId || '');
+      var entryId = String(entry.id || '');
+
+      // Старая составная запись v1: категория со снимком вложенных позиций
+      if (kind === 'category' && payload.category) {
+        var catRaw = payload.category;
+        var catId = String(entry.entityId || catRaw.id || '');
+        if (!catId) return;
+        var catGroup = groupId || (entryId ? 'trashgrp_' + entryId : WM.utils.uid('trashgrp'));
+        var catOrigin = {
+          tabId: origin.tabId,
+          categoryId: catId,
+          tabName: origin.tabName,
+          categoryName: String(catRaw.name || origin.categoryName || '')
+        };
+        add(normalizeTrashEntry({
+          id: entryId || WM.utils.uid('trash'),
+          kind: 'category',
+          entityId: catId,
+          groupId: catGroup,
+          deletedAt: deletedAt,
+          origin: catOrigin,
+          payload: {
+            id: catId,
+            name: String(catRaw.name || 'Category'),
+            collapsed: !!catRaw.collapsed,
+            updatedAt: catRaw.updatedAt || deletedAt
+          }
+        }));
+        var catItems = Array.isArray(payload.items) ? payload.items : [];
+        catItems.forEach(function (it) {
+          if (!it || !it.id) return;
+          add(normalizeTrashEntry({
+            id: entryId ? entryId + '_item_' + it.id : WM.utils.uid('trash'),
+            kind: 'item',
+            entityId: String(it.id),
+            groupId: catGroup,
+            deletedAt: deletedAt,
+            origin: catOrigin,
+            payload: it,
+            previousBundleId: String(it.bundleId || '')
+          }));
+        });
+        return;
+      }
+
+      // Старая составная запись v1: вкладка со снимком категорий и позиций
+      if (kind === 'tab' && payload.tab) {
+        var tabRaw = payload.tab;
+        var tabId = String(entry.entityId || tabRaw.id || '');
+        if (!tabId) return;
+        var tabGroup = groupId || (entryId ? 'trashgrp_' + entryId : WM.utils.uid('trashgrp'));
+        var tabName = String(tabRaw.name || origin.tabName || '');
+        add(normalizeTrashEntry({
+          id: entryId || WM.utils.uid('trash'),
+          kind: 'tab',
+          entityId: tabId,
+          groupId: tabGroup,
+          deletedAt: deletedAt,
+          origin: { tabId: tabId, categoryId: '', tabName: tabName, categoryName: '' },
+          payload: { id: tabId, name: String(tabRaw.name || 'Tab'), updatedAt: tabRaw.updatedAt || deletedAt }
+        }));
+        var catById = {};
+        var tabCats = Array.isArray(tabRaw.categories) ? tabRaw.categories : [];
+        tabCats.forEach(function (c) {
+          if (!c || !c.id) return;
+          catById[c.id] = c;
+          add(normalizeTrashEntry({
+            id: entryId ? entryId + '_cat_' + c.id : WM.utils.uid('trash'),
+            kind: 'category',
+            entityId: String(c.id),
+            groupId: tabGroup,
+            deletedAt: deletedAt,
+            origin: { tabId: tabId, categoryId: String(c.id), tabName: tabName, categoryName: String(c.name || '') },
+            payload: {
+              id: String(c.id),
+              name: String(c.name || 'Category'),
+              collapsed: !!c.collapsed,
+              updatedAt: c.updatedAt || deletedAt
+            }
+          }));
+        });
+        var tabItems = Array.isArray(tabRaw.items) ? tabRaw.items : [];
+        tabItems.forEach(function (it) {
+          if (!it || !it.id) return;
+          var cat = catById[it.categoryId];
+          add(normalizeTrashEntry({
+            id: entryId ? entryId + '_item_' + it.id : WM.utils.uid('trash'),
+            kind: 'item',
+            entityId: String(it.id),
+            groupId: tabGroup,
+            deletedAt: deletedAt,
+            origin: {
+              tabId: tabId,
+              categoryId: String(it.categoryId || ''),
+              tabName: tabName,
+              categoryName: cat ? String(cat.name || '') : ''
+            },
+            payload: it,
+            previousBundleId: String(it.bundleId || '')
+          }));
+        });
+        return;
+      }
+
+      // Обычная запись v2
+      var entityId = String(entry.entityId || payload.id || '');
+      if (!entityId) return;
       if (kind === 'item' && !payload.id) return;
-      if (kind === 'category' && (!payload.category || !Array.isArray(payload.items))) return;
-      if (kind === 'tab' && (!payload.tab || !Array.isArray(payload.tab.categories) || !Array.isArray(payload.tab.items))) return;
+      if (kind === 'category' && !payload.id && !payload.name) return;
+      if (kind === 'tab' && !payload.id && !payload.name) return;
       if (kind === 'bundle' && !payload.id) return;
-
-      var key = kind + ':' + entityId;
-      if (seen[key]) return;
-      seen[key] = true;
-
-      var origin = (entry.origin && typeof entry.origin === 'object') ? entry.origin : {};
-      out.push({
-        id: String(entry.id || WM.utils.uid('trash')),
+      add(normalizeTrashEntry({
+        id: entryId,
         kind: kind,
         entityId: entityId,
-        deletedAt: String(entry.deletedAt || nowIso()),
-        origin: {
-          tabId: String(origin.tabId || ''),
-          categoryId: String(origin.categoryId || ''),
-          tabName: String(origin.tabName || ''),
-          categoryName: String(origin.categoryName || '')
-        },
+        groupId: groupId,
+        deletedAt: deletedAt,
+        origin: origin,
         payload: payload,
-        previousBundleId: String(entry.previousBundleId || '')
-      });
+        previousBundleId: entry.previousBundleId
+      }));
     });
-    return out;
+
+    return Object.keys(map).map(function (key) { return map[key]; }).sort(function (a, b) {
+      var diff = parseTs(b.deletedAt) - parseTs(a.deletedAt);
+      if (diff !== 0) return diff;
+      return String(a.id) < String(b.id) ? -1 : (String(a.id) > String(b.id) ? 1 : 0);
+    });
   }
 
   function sanitizeBundle(b, fallbackTs) {
@@ -802,99 +937,10 @@
     });
     mergedBundles.forEach(function (b) { existingIds[b.id] = true; });
 
-    // Более позднее отдельное удаление или очистка вложенной сущности важнее снимка составной записи
-    var trashEntryByKey = {};
-    mergedTrash.forEach(function (e) { trashEntryByKey[e.kind + ':' + e.entityId] = e; });
-
-    function nestedRestoreBlocked(kind, id, parentDeletedAt) {
-      var parentTs = parseTs(parentDeletedAt);
-      var separate = trashEntryByKey[kind + ':' + id];
-      if (separate && parseTs(separate.deletedAt) > parentTs) return true;
-      if (parseTs(mergedTrashPurged[kind + ':' + id]) >= parentTs) return true;
-      return parseTs(mergedTrashClearedAt) >= parentTs;
-    }
-
-    // Составную запись нельзя выбрасывать, пока живы не все вложенные ID:
-    // иначе позиции останутся под tombstone без снимка
-    var keptTrash = [];
-    mergedTrash.forEach(function (entry) {
-      if (entry.kind === 'item' || entry.kind === 'bundle') {
-        if (!existingIds[entry.entityId]) keptTrash.push(entry);
-        return;
-      }
-      if (!existingIds[entry.entityId]) {
-        keptTrash.push(entry);
-        return;
-      }
-      if (entry.kind === 'category') {
-        var parentCatTab = mergedTabs.find(function (t) {
-          return t.categories.some(function (c) { return c.id === entry.entityId; });
-        });
-        if (!parentCatTab) {
-          keptTrash.push(entry);
-          return;
-        }
-        var restoredInCat = false;
-        (entry.payload.items || []).forEach(function (raw) {
-          if (!raw || !raw.id || existingIds[raw.id]) return;
-          if (nestedRestoreBlocked('item', raw.id, entry.deletedAt)) return;
-          var catItem = cloneJson(raw);
-          catItem.categoryId = entry.entityId;
-          catItem.updatedAt = nowIso();
-          parentCatTab.items.push(catItem);
-          existingIds[catItem.id] = true;
-          restoredInCat = true;
-        });
-        if (restoredInCat) parentCatTab.updatedAt = nowIso();
-      } else if (entry.kind === 'tab') {
-        var parentTab = mergedTabs.find(function (t) { return t.id === entry.entityId; });
-        if (!parentTab) {
-          keptTrash.push(entry);
-          return;
-        }
-        var restoredInTab = false;
-        var blockedCategoryIds = {};
-        (entry.payload.tab.categories || []).forEach(function (c) {
-          if (!c || !c.id || existingIds[c.id]) return;
-          if (nestedRestoreBlocked('category', c.id, entry.deletedAt)) {
-            blockedCategoryIds[c.id] = true;
-            return;
-          }
-          parentTab.categories.push({
-            id: String(c.id),
-            name: String(c.name || 'Category').trim() || 'Category',
-            collapsed: false,
-            updatedAt: nowIso()
-          });
-          existingIds[c.id] = true;
-          restoredInTab = true;
-        });
-        (entry.payload.tab.items || []).forEach(function (raw) {
-          if (!raw || !raw.id || existingIds[raw.id]) return;
-          if (blockedCategoryIds[raw.categoryId]) return;
-          if (nestedRestoreBlocked('item', raw.id, entry.deletedAt)) return;
-          var tabItem = cloneJson(raw);
-          if (!parentTab.categories.some(function (c) { return c.id === tabItem.categoryId; })) {
-            if (parentTab.categories.length === 0) {
-              var createdCat = { id: WM.utils.uid('cat'), name: 'General', collapsed: false, updatedAt: nowIso() };
-              parentTab.categories.push(createdCat);
-              existingIds[createdCat.id] = true;
-            }
-            tabItem.categoryId = parentTab.categories[0].id;
-          }
-          tabItem.updatedAt = nowIso();
-          parentTab.items.push(tabItem);
-          existingIds[tabItem.id] = true;
-          restoredInTab = true;
-        });
-        if (restoredInTab) parentTab.updatedAt = nowIso();
-      }
-    });
-
-    // Если вложенная позиция уже восстановлена из составной записи, отдельная запись по ней не нужна
-    mergedTrash = keptTrash.filter(function (entry) {
-      if (entry.kind === 'item' || entry.kind === 'bundle') return !existingIds[entry.entityId];
-      return true;
+    // В v2 каждая запись - отдельная сущность: отбрасываем запись только если жива она сама,
+    // не по родителю. Восстановленная категория не утягивает из корзины свои позиции
+    mergedTrash = mergedTrash.filter(function (entry) {
+      return !existingIds[entry.entityId];
     });
 
     // Tombstone существующей сущности больше не нужен, иначе следующее слияние удалит её снова
@@ -942,21 +988,12 @@
     return TRASH_RETENTION_DAYS.indexOf(n) !== -1 ? n : TRASH_RETENTION_DEFAULT;
   }
 
-  /* Ссылки на фото Dropbox из снимка записи корзины */
+  /* Ссылки на фото Dropbox из снимка записи корзины: фото есть только у item-записей */
   function collectEntryPhotoRefs(entry) {
     var refs = [];
-    if (!entry || !entry.payload) return refs;
-    function pushItem(it) {
-      if (!it || !Array.isArray(it.images)) return;
-      it.images.forEach(function (u) { if (u) refs.push(u); });
-    }
-    if (entry.kind === 'item') {
-      pushItem(entry.payload);
-    } else if (entry.kind === 'category') {
-      (entry.payload.items || []).forEach(pushItem);
-    } else if (entry.kind === 'tab' && entry.payload.tab) {
-      (entry.payload.tab.items || []).forEach(pushItem);
-    }
+    if (!entry || entry.kind !== 'item' || !entry.payload) return refs;
+    var images = Array.isArray(entry.payload.images) ? entry.payload.images : [];
+    images.forEach(function (u) { if (u) refs.push(u); });
     return refs;
   }
 
@@ -1001,7 +1038,7 @@
         break;
       }
     }
-    entry.deletedAt = nowIso();
+    if (!entry.deletedAt) entry.deletedAt = nowIso();
     if (idx !== -1) {
       entry.id = state.trash[idx].id;
       state.trash[idx] = entry;
@@ -1011,11 +1048,32 @@
     }
   }
 
+  /* Запись корзины v2 для одной сущности */
+  function makeTrashEntry(kind, entityId, payload, origin, groupId, deletedAt, previousBundleId) {
+    var o = origin || {};
+    return {
+      id: WM.utils.uid('trash'),
+      kind: kind,
+      entityId: String(entityId),
+      groupId: String(groupId || WM.utils.uid('trashgrp')),
+      deletedAt: deletedAt || nowIso(),
+      origin: {
+        tabId: String(o.tabId || ''),
+        categoryId: String(o.categoryId || ''),
+        tabName: String(o.tabName || ''),
+        categoryName: String(o.categoryName || '')
+      },
+      payload: payload,
+      previousBundleId: String(previousBundleId || '')
+    };
+  }
+
   function makeBundleTrashEntry(bundle, tabName) {
     return {
       id: WM.utils.uid('trash'),
       kind: 'bundle',
       entityId: bundle.id,
+      groupId: WM.utils.uid('trashgrp'),
       deletedAt: nowIso(),
       origin: { tabId: '', categoryId: '', tabName: tabName || '', categoryName: '' },
       payload: cloneJson(bundle),
@@ -1065,7 +1123,7 @@
     }
   }
 
-  /* Единая нормализация восстановленной позиции: и для одиночной записи, и для вложенных в категорию/вкладку */
+  /* Нормализация восстановленной позиции из снимка корзины */
   function normalizeRestoredItem(raw, categoryId) {
     var item = cloneJson(raw);
     item.categoryId = String(categoryId || '');
@@ -1086,18 +1144,47 @@
     return item;
   }
 
+  /* Живая вкладка для восстановления: по id, затем по имени, затем первая */
+  function resolveTargetTab(origin) {
+    var o = origin || {};
+    var byId = state.tabs.find(function (t) { return t.id === o.tabId; });
+    if (byId) return byId;
+    var nameKey = normalizeName(o.tabName);
+    if (nameKey) {
+      var byName = state.tabs.find(function (t) { return normalizeName(t.name) === nameKey; });
+      if (byName) return byName;
+    }
+    return state.tabs[0] || null;
+  }
+
+  /* Живая категория: по id, затем по имени в этой вкладке, иначе создать */
+  function resolveTargetCategory(tab, origin) {
+    var o = origin || {};
+    var byId = tab.categories.find(function (c) { return c.id === o.categoryId; });
+    if (byId) return byId;
+    var nameKey = normalizeName(o.categoryName);
+    if (nameKey) {
+      var byName = tab.categories.find(function (c) { return normalizeName(c.name) === nameKey; });
+      if (byName) return byName;
+    }
+    var created = {
+      id: WM.utils.uid('cat'),
+      name: String(o.categoryName || 'General').trim() || 'General',
+      collapsed: false,
+      updatedAt: nowIso()
+    };
+    tab.categories.push(created);
+    return created;
+  }
+
   function restoreItemEntry(entry) {
     if (findItemAcrossTabs(entry.entityId)) return false;
     var payload = entry.payload;
     if (!payload || typeof payload !== 'object') return false;
 
-    var targetTab = state.tabs.find(function (t) { return t.id === entry.origin.tabId; }) || state.tabs[0];
+    var targetTab = resolveTargetTab(entry.origin);
     if (!targetTab) return false;
-    var cat = targetTab.categories.find(function (c) { return c.id === entry.origin.categoryId; }) || targetTab.categories[0];
-    if (!cat) {
-      cat = { id: WM.utils.uid('cat'), name: entry.origin.categoryName || 'General', collapsed: false, updatedAt: nowIso() };
-      targetTab.categories.push(cat);
-    }
+    var cat = resolveTargetCategory(targetTab, entry.origin);
 
     var item = normalizeRestoredItem(payload, cat.id);
     item.id = entry.entityId;
@@ -1111,76 +1198,55 @@
 
   function restoreCategoryEntry(entry) {
     var payload = entry.payload;
-    if (!payload || !payload.category) return false;
-    var targetTab = state.tabs.find(function (t) { return t.id === entry.origin.tabId; }) || state.tabs[0];
+    if (!payload || typeof payload !== 'object') return false;
+    var targetTab = resolveTargetTab(entry.origin);
     if (!targetTab) return false;
-    var rawCat = payload.category;
-    if (!rawCat.id || targetTab.categories.some(function (c) { return c.id === rawCat.id; })) return false;
+
+    var catId = String(payload.id || entry.entityId);
+    if (targetTab.categories.some(function (c) { return c.id === catId; })) {
+      removeTombstone(catId);
+      return true;
+    }
+    // Одноимённая категория уже есть: дубль не создаём, запись считаем восстановленной
+    var nameKey = normalizeName(payload.name);
+    if (nameKey && targetTab.categories.some(function (c) { return normalizeName(c.name) === nameKey; })) {
+      return true;
+    }
 
     targetTab.categories.push({
-      id: String(rawCat.id),
-      name: String(rawCat.name || 'Category').trim() || 'Category',
+      id: catId,
+      name: String(payload.name || 'Category').trim() || 'Category',
       collapsed: false,
       updatedAt: nowIso()
     });
-    (payload.items || []).forEach(function (raw) {
-      if (!raw || !raw.id || findItemAcrossTabs(raw.id)) return;
-      var originalBundleId = raw.bundleId || '';
-      var item = normalizeRestoredItem(raw, rawCat.id);
-      targetTab.items.push(item);
-      removeTombstone(item.id);
-      rebindRestoredItem(item, originalBundleId);
-    });
-    removeTombstone(rawCat.id);
+    removeTombstone(catId);
     targetTab.updatedAt = nowIso();
     return true;
   }
 
   function restoreTabEntry(entry) {
     var payload = entry.payload;
-    if (!payload || !payload.tab) return false;
-    var rawTab = payload.tab;
-    if (!rawTab.id || state.tabs.some(function (t) { return t.id === rawTab.id; })) return false;
+    if (!payload || typeof payload !== 'object') return false;
+    var tabId = String(payload.id || entry.entityId);
 
-    var restoredTab = {
-      id: String(rawTab.id),
-      name: String(rawTab.name || 'Restored').trim() || 'Restored',
+    if (state.tabs.some(function (t) { return t.id === tabId; })) {
+      removeTombstone(tabId);
+      return true;
+    }
+    // Вкладка с таким именем уже есть: дубль не создаём, запись считаем восстановленной
+    var nameKey = normalizeName(payload.name);
+    if (nameKey && state.tabs.some(function (t) { return normalizeName(t.name) === nameKey; })) {
+      return true;
+    }
+
+    state.tabs.push({
+      id: tabId,
+      name: String(payload.name || 'Restored').trim() || 'Restored',
       updatedAt: nowIso(),
       categories: [],
       items: []
-    };
-
-    (rawTab.categories || []).forEach(function (c) {
-      if (!c || !c.id || restoredTab.categories.some(function (x) { return x.id === c.id; })) return;
-      restoredTab.categories.push({
-        id: String(c.id),
-        name: String(c.name || 'Category').trim() || 'Category',
-        collapsed: false,
-        updatedAt: nowIso()
-      });
-      removeTombstone(c.id);
     });
-
-    // Вкладка должна уже быть в состоянии: rebindRestoredItem ищет позиции через findItemAcrossTabs
-    state.tabs.push(restoredTab);
-
-    (rawTab.items || []).forEach(function (raw) {
-      if (!raw || !raw.id || findItemAcrossTabs(raw.id)) return;
-      var originalBundleId = raw.bundleId || '';
-      var targetCatId = raw.categoryId;
-      if (!restoredTab.categories.some(function (c) { return c.id === targetCatId; })) {
-        if (restoredTab.categories.length === 0) {
-          restoredTab.categories.push({ id: WM.utils.uid('cat'), name: 'General', collapsed: false, updatedAt: nowIso() });
-        }
-        targetCatId = restoredTab.categories[0].id;
-      }
-      var item = normalizeRestoredItem(raw, targetCatId);
-      restoredTab.items.push(item);
-      removeTombstone(item.id);
-      rebindRestoredItem(item, originalBundleId);
-    });
-
-    removeTombstone(restoredTab.id);
+    removeTombstone(tabId);
     return true;
   }
 
@@ -1205,6 +1271,42 @@
       if (found) found.item.bundleId = restored.id;
     });
     removeTombstone(restored.id);
+    return true;
+  }
+
+  /* Восстановление одной записи без сохранения: успешная запись сразу убирается из корзины */
+  function restoreEntryInternal(entry) {
+    if (!entry) return false;
+    var ok = false;
+    if (entry.kind === 'item') ok = restoreItemEntry(entry);
+    else if (entry.kind === 'category') ok = restoreCategoryEntry(entry);
+    else if (entry.kind === 'tab') ok = restoreTabEntry(entry);
+    else if (entry.kind === 'bundle') ok = restoreBundleEntry(entry);
+    if (!ok) return false;
+    state.trash = (state.trash || []).filter(function (t) { return t.id !== entry.id; });
+    return true;
+  }
+
+  /* Возвращает позиции её кредит из корзины, если это возможно; false - кредит не восстановлен */
+  function restoreItemBundle(itemEntry) {
+    if (!itemEntry || itemEntry.kind !== 'item' || !itemEntry.previousBundleId) return true;
+    var found = findItemAcrossTabs(itemEntry.entityId);
+    if (!found) return true;
+    var item = found.item;
+    var bundleId = itemEntry.previousBundleId;
+    var bundle = state.creditBundles.find(function (b) { return b.id === bundleId; });
+    if (!bundle) {
+      var bundleEntry = (state.trash || []).find(function (t) {
+        return t.kind === 'bundle' && t.entityId === bundleId;
+      });
+      if (bundleEntry && restoreEntryInternal(bundleEntry)) {
+        bundle = state.creditBundles.find(function (b) { return b.id === bundleId; });
+      }
+    }
+    if (!bundle) return false;
+    if (bundle.itemIds.indexOf(item.id) === -1) bundle.itemIds.push(item.id);
+    bundle.updatedAt = nowIso();
+    item.bundleId = bundle.id;
     return true;
   }
 
@@ -1907,15 +2009,27 @@
       var tab = state.tabs.find(function (t) { return t.id === tabId; });
       if (!tab) return null;
 
-      var entry = {
-        id: WM.utils.uid('trash'),
-        kind: 'tab',
-        entityId: tab.id,
-        deletedAt: nowIso(),
-        origin: { tabId: tab.id, categoryId: '', tabName: tab.name, categoryName: '' },
-        payload: { tab: cloneJson(tab) },
-        previousBundleId: ''
-      };
+      var deletedAt = nowIso();
+      var groupId = WM.utils.uid('trashgrp');
+      var tabEntry = makeTrashEntry('tab', tab.id,
+        { id: tab.id, name: tab.name, updatedAt: tab.updatedAt },
+        { tabId: tab.id, categoryId: '', tabName: tab.name, categoryName: '' },
+        groupId, deletedAt);
+      var entries = [tabEntry];
+
+      tab.categories.forEach(function (c) {
+        entries.push(makeTrashEntry('category', c.id,
+          { id: c.id, name: c.name, collapsed: !!c.collapsed, updatedAt: c.updatedAt },
+          { tabId: tab.id, categoryId: c.id, tabName: tab.name, categoryName: c.name },
+          groupId, deletedAt));
+      });
+      tab.items.forEach(function (it) {
+        var cat = tab.categories.find(function (c) { return c.id === it.categoryId; });
+        var bundle = getBundleForItem(it.id);
+        entries.push(makeTrashEntry('item', it.id, cloneJson(it),
+          { tabId: tab.id, categoryId: it.categoryId, tabName: tab.name, categoryName: cat ? cat.name : '' },
+          groupId, deletedAt, bundle ? bundle.id : ''));
+      });
 
       markDeleted(tab.id);
       tab.categories.forEach(function (c) { markDeleted(c.id); });
@@ -1926,9 +2040,9 @@
       if (state.activeTabId === tabId) {
         state.activeTabId = state.tabs[0].id;
       }
-      upsertTrashEntry(entry);
+      entries.forEach(upsertTrashEntry);
       persist(false, false);
-      return entry;
+      return tabEntry;
     },
 
     addCategory: function (name) {
@@ -1990,24 +2104,28 @@
       if (!cat) return null;
       var items = tab.items.filter(function (it) { return it.categoryId === catId; });
 
-      var entry = {
-        id: WM.utils.uid('trash'),
-        kind: 'category',
-        entityId: catId,
-        deletedAt: nowIso(),
-        origin: { tabId: tab.id, categoryId: catId, tabName: tab.name, categoryName: cat.name },
-        payload: { category: cloneJson(cat), items: cloneJson(items) },
-        previousBundleId: ''
-      };
+      var deletedAt = nowIso();
+      var groupId = WM.utils.uid('trashgrp');
+      var catEntry = makeTrashEntry('category', cat.id,
+        { id: cat.id, name: cat.name, collapsed: !!cat.collapsed, updatedAt: cat.updatedAt },
+        { tabId: tab.id, categoryId: cat.id, tabName: tab.name, categoryName: cat.name },
+        groupId, deletedAt);
+      var itemEntries = items.map(function (it) {
+        var bundle = getBundleForItem(it.id);
+        return makeTrashEntry('item', it.id, cloneJson(it),
+          { tabId: tab.id, categoryId: cat.id, tabName: tab.name, categoryName: cat.name },
+          groupId, deletedAt, bundle ? bundle.id : '');
+      });
 
       markDeleted(catId);
       items.forEach(function (it) { markDeleted(it.id); });
       detachItemsFromBundles(items, tab.name);
       tab.categories = tab.categories.filter(function (c) { return c.id !== catId; });
       tab.items = tab.items.filter(function (it) { return it.categoryId !== catId; });
-      upsertTrashEntry(entry);
+      upsertTrashEntry(catEntry);
+      itemEntries.forEach(upsertTrashEntry);
       persist(false, false);
-      return entry;
+      return catEntry;
     },
 
     transferCategory: function (catId, targetTabId, mode) {
@@ -2214,25 +2332,16 @@
       var tab = found.tab;
       var item = found.item;
       var cat = tab.categories.find(function (c) { return c.id === item.categoryId; });
-
-      var entry = {
-        id: WM.utils.uid('trash'),
-        kind: 'item',
-        entityId: itemId,
-        deletedAt: nowIso(),
-        origin: {
-          tabId: tab.id,
-          categoryId: item.categoryId,
-          tabName: tab.name,
-          categoryName: cat ? cat.name : ''
-        },
-        payload: cloneJson(item),
-        previousBundleId: ''
-      };
-
       var bundle = getBundleForItem(itemId);
+
+      var entry = makeTrashEntry('item', item.id, cloneJson(item), {
+        tabId: tab.id,
+        categoryId: item.categoryId,
+        tabName: tab.name,
+        categoryName: cat ? cat.name : ''
+      }, '', '', bundle ? bundle.id : '');
+
       if (bundle) {
-        entry.previousBundleId = bundle.id;
         var snapshot = cloneJson(bundle);
         bundle.itemIds = bundle.itemIds.filter(function (id) { return id !== itemId; });
         bundle.updatedAt = nowIso();
@@ -2417,15 +2526,49 @@
     restoreTrashEntry: function (entryId) {
       var entry = (state.trash || []).find(function (t) { return t.id === entryId; });
       if (!entry) return false;
-      var ok = false;
-      if (entry.kind === 'item') ok = restoreItemEntry(entry);
-      else if (entry.kind === 'category') ok = restoreCategoryEntry(entry);
-      else if (entry.kind === 'tab') ok = restoreTabEntry(entry);
-      else if (entry.kind === 'bundle') ok = restoreBundleEntry(entry);
-      if (!ok) return false;
-      state.trash = state.trash.filter(function (t) { return t.id !== entryId; });
+      if (!restoreEntryInternal(entry)) return false;
       persist(false, false);
       return true;
+    },
+
+    /* Восстановление всей группы одной операции удаления: оболочки, затем позиции, затем кредиты */
+    restoreTrashGroup: function (groupId) {
+      var gid = String(groupId || '');
+      if (!gid) return null;
+      var order = { tab: 0, category: 1, item: 2, bundle: 3 };
+      var group = (state.trash || []).filter(function (t) { return t.groupId === gid; });
+      if (group.length === 0) return null;
+      var primary = group.find(function (t) { return t.kind === 'tab'; }) ||
+        group.find(function (t) { return t.kind === 'category'; }) ||
+        group[0];
+      group.sort(function (a, b) {
+        var oa = order[a.kind] === undefined ? 9 : order[a.kind];
+        var ob = order[b.kind] === undefined ? 9 : order[b.kind];
+        if (oa !== ob) return oa - ob;
+        return parseTs(a.deletedAt) - parseTs(b.deletedAt);
+      });
+
+      var restoredAny = false;
+      group.forEach(function (entry) {
+        if (entry.kind === 'bundle') return;
+        if (restoreEntryInternal(entry)) restoredAny = true;
+      });
+
+      // Кредиты отвязанных позиций лежат отдельной группой: подтягиваем их по previousBundleId
+      var bundleFailed = false;
+      group.forEach(function (entry) {
+        if (entry.kind !== 'item') return;
+        if (!restoreItemBundle(entry)) bundleFailed = true;
+      });
+      group.forEach(function (entry) {
+        if (entry.kind !== 'bundle') return;
+        if (!(state.trash || []).some(function (t) { return t.id === entry.id; })) return;
+        if (restoreEntryInternal(entry)) restoredAny = true;
+        else bundleFailed = true;
+      });
+
+      persist(false, false);
+      return { restored: restoredAny, kind: primary.kind, bundleFailed: bundleFailed };
     },
 
     purgeTrashEntry: function (entryId) {

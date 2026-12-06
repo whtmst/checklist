@@ -1616,8 +1616,8 @@
   function trashEntryTitle(entry) {
     if (!entry || !entry.payload) return '';
     if (entry.kind === 'item') return String(entry.payload.title || '');
-    if (entry.kind === 'category') return String((entry.payload.category && entry.payload.category.name) || '');
-    if (entry.kind === 'tab') return String((entry.payload.tab && entry.payload.tab.name) || '');
+    if (entry.kind === 'category') return String(entry.payload.name || '');
+    if (entry.kind === 'tab') return String(entry.payload.name || '');
     if (entry.kind === 'bundle') return String(entry.payload.name || '');
     return '';
   }

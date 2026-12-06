@@ -1309,16 +1309,13 @@
 
   /* ---------- Корзина ---------- */
 
+  /* Фото есть только у item-записей корзины: категории и вкладки хранятся оболочками */
   function collectPhotoRefsFromTrashEntries(entries) {
     var refs = [];
     (entries || []).forEach(function (entry) {
-      if (!entry || !entry.payload) return;
-      var items = [];
-      if (entry.kind === 'item') items = [entry.payload];
-      else if (entry.kind === 'category') items = entry.payload.items || [];
-      else if (entry.kind === 'tab' && entry.payload.tab) items = entry.payload.tab.items || [];
-      items.forEach(function (it) {
-        (it && Array.isArray(it.images) ? it.images : []).forEach(function (u) { if (u) refs.push(u); });
+      if (!entry || entry.kind !== 'item' || !entry.payload) return;
+      (Array.isArray(entry.payload.images) ? entry.payload.images : []).forEach(function (u) {
+        if (u) refs.push(u);
       });
     });
     return refs;
@@ -1371,6 +1368,14 @@
   function showTrashUndo(entry) {
     if (!entry) return;
     showToast(WM.i18n.t('toast_trashed'), WM.i18n.t('toast_undo'), function () {
+      if (entry.groupId) {
+        var result = WM.storage.restoreTrashGroup(entry.groupId);
+        refreshUI();
+        if (!result) return;
+        if (result.bundleFailed) showToast(WM.i18n.t('toast_bundle_restore_failed'));
+        else if (result.restored) showRestoredToast(result.kind);
+        return;
+      }
       tryRestoreTrashEntry(entry);
     });
   }
