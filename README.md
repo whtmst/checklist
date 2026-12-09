@@ -1,104 +1,159 @@
-# WM_CHECKLIST
+<p align="center">
+  <img src="assets/icons/icon-192.png" width="76" alt="WM_CHECKLIST">
+</p>
+<h1 align="center">WM_CHECKLIST</h1>
+<p align="center">Offline-first checklist, purchase tracker, credits and subscriptions</p>
+<p align="center">
+  <a href="README.md">English</a> ·
+  <a href="README.ru.md">Русский</a> ·
+  <a href="README.az.md">Azərbaycanca</a>
+</p>
+<p align="center">
+  <a href="https://whtmst.github.io/checklist/"><strong>Live demo</strong></a> ·
+  <a href="https://github.com/whtmst/checklist/issues">Report a bug</a> ·
+  <a href="https://github.com/whtmst/checklist/discussions">Ideas</a>
+</p>
 
-Адаптивный офлайн-чек-лист, трекер покупок и учёт рассрочек, кредитов и подписок (**PWA**) для ПК и смартфонов на чистом **HTML / CSS / JS** - без сервера, сборщиков, рекламы и внешних трекеров.
+A responsive offline checklist, purchase tracker and ledger for installments, credits and subscriptions (**PWA**) for desktop and mobile, built with plain **HTML / CSS / JS** - no server, no bundlers, no ads and no external trackers.
 
-**Демо (GitHub Pages):** https://whtmst.github.io/checklist/
+## Demo
 
-> **Приватность:** в репозитории лежит только чистый интерфейс. Все ваши списки, цены, заметки, кредиты и подписки хранятся локально в `localStorage` вашего браузера, а при включении облачной синхронизации отправляются напрямую в ваш личный аккаунт выбранного сервиса.
+**Live demo (GitHub Pages):** https://whtmst.github.io/checklist/
 
----
-
-## Возможности
-
-- **Вкладки, категории и единый обзор «Все»**: группируйте покупки по проектам, переключайтесь на общий список всех позиций с глобальной сортировкой, фильтрами, переносом/копированием между вкладками и сводкой без двойного учёта кредитов.
-- **Кредиты, рассрочки (таксит 0%), Ninja и льготный период**: расчёт ежемесячной нагрузки, переплаты, лимита карты, графика платежей и точного остатка к выплате. Для Ninja настраиваются ставки по срокам (3/6/12/18/22 мес.), поддерживаются свои типы кредитов, а погашенные кредиты показываются отдельным фильтром «Погашенные».
-- **Подписки и «Финансы»**: отдельный учёт регулярных подписок (месяц, год) с месячным и годовым эквивалентом, KPI, фильтром активных, бейджем просрочки и удалением через корзину. Верхняя кнопка «Финансы» показывает суммы по кредитам, подпискам и общий итог за месяц с переходом в нужное окно.
-- **Гибкая настройка под себя**: пресеты валют и свой символ, управление магазинами и подписками (переименование, скрытие, удаление), скрытие встроенных и создание своих типов кредитов, лимит карты и месячный доход с расчётом кредитной нагрузки.
-- **Быстрый поиск (Spotlight `Ctrl+K` / `/`)**: мгновенный поиск по всем вкладкам с чипами фильтрации (`Не куплено`, `Куплено`, `В кредите`, `Наличные`).
-- **Мультиоблачная синхронизация (выбор одного активного провайдера)**:
-  - **Локально** - только в браузере + ручной экспорт/импорт `.json` и умное напоминание о бэкапе (`Off` / 7 / 14 / 30 дней, по умолчанию 14).
-  - **GitHub Secret Gist** - до 10 МБ (`raw_url` fallback), фоновая проверка через `ETag 304`, фото по URL.
-  - **GitLab Private Snippets** - до **50 МБ**, нативный CORS, фото по URL.
-  - **Dropbox (App Folder)** - **2 ГБ бесплатно**, вход **в один клик** через OAuth 2.0 PKCE с постоянным `refresh_token`, плюс **прямая загрузка фото с устройства** (до 3 шт. на товар). Для разработчиков и собственных копий в настройках предусмотрен отдельный спойлер **«Свой App Key»**.
-- **Безопасная загрузка фото (Dropbox + WebP)**: перед отправкой каждое изображение декодируется нативным декодером браузера, перерисовывается на чистый `<canvas>` (макс. `1280px`, сжатие в `WebP`) - это уменьшает размер в 5-15 раз, удаляет все EXIF/GPS-метаданные и обезвреживает файлы. При явном удалении фото, а также при окончательной очистке корзины файлы и пустые папки в Dropbox автоматически удаляются; до этого фото удалённых карточек, категорий и вкладок хранятся в корзине.
-- **Архив выполненных позиций**: архивируйте купленное одной кнопкой в карточке или всё сразу из окна архива - позиции скрываются из рабочих списков, но сохраняют вкладку, категорию, кредит и график, а восстанавливаются в один клик. В окне архива видны итоги: количество, сумма наличными и число позиций в кредите.
-- **Корзина и отмена удаления**: удалённые позиции, категории, вкладки и кредиты сначала попадают в корзину - каждая сущность хранится отдельной записью, восстановление в один клик из тоста или окна корзины (категория и вкладка возвращаются оболочкой, их содержимое остаётся в корзине и восстанавливается отдельно), автоочистка по сроку (7-365 дней, по умолчанию 30), а фото в Dropbox удаляются только при окончательной очистке.
-- **Офлайн-режим (PWA), быстрые действия и приём ссылок**: приложение работает без интернета, а при восстановлении связи аккуратно объединяет изменения с разных устройств без дублей; долгий тап по иконке даёт `New item` и `Search`, а ссылка из системного меню «Поделиться» открывает форму с заполненным URL и названием, если источник его передал.
-- **3 языка интерфейса (`RU` / `EN` / `AZ`), авто-тема (`auto` / светлая / тёмная) и печать списка или карточки в PDF**: язык и тема хранятся локально на каждом устройстве независимо друг от друга. При первом запуске показывается короткий онбординг-тур.
+> **Privacy:** the repository contains only the interface. All your lists, prices, notes, credits and subscriptions stay in your browser's `localStorage`, and with cloud sync enabled they go straight to your own account at the provider you choose.
 
 ---
 
-## Подключение своего Dropbox App Key (для собственных копий)
+## Features
 
-В основном приложении **WM_CHECKLIST** вход через Dropbox уже настроен и работает в один клик. Если вы разворачиваете собственную копию на другом домене:
+- **Tabs, categories and a combined "All" view**: group purchases by project, switch to one list of every item with global sorting, filters, moving/copying between tabs and a summary that never double-counts credits.
+- **Credits, installments (0% taksit), Ninja and grace period**: monthly load, overpayment, card limit, payment schedule and the exact amount left to pay. Ninja rates are configured per term (3/6/12/18/22 months), custom credit types are supported, and repaid credits have their own "Repaid" filter.
+- **Subscriptions and "Finance"**: track recurring subscriptions (month, year) with a monthly and yearly equivalent, KPIs, an active filter, an overdue badge and deletion through the trash. The top "Finance" button shows credit, subscription and total monthly sums with a jump to the matching window.
+- **Tuned to you**: currency presets and a custom symbol, store and subscription management (rename, hide, delete), hiding built-in credit types and creating your own, card limit and monthly income with credit load calculation.
+- **Quick search (Spotlight `Ctrl+K` / `/`)**: instant search across all tabs with filter chips (`Not bought`, `Bought`, `In credit`, `Cash`).
+- **Multi-cloud sync (one active provider at a time)**:
+  - **Local** - browser only, plus manual `.json` export/import and a smart backup reminder (`Off` / 7 / 14 / 30 days, default 14).
+  - **GitHub Secret Gist** - up to 10 MB (`raw_url` fallback), background checks via `ETag 304`, photos by URL.
+  - **GitLab Private Snippets** - up to **50 MB**, native CORS, photos by URL.
+  - **Dropbox (App Folder)** - **2 GB free**, **one-click** sign-in via OAuth 2.0 PKCE with a persistent `refresh_token`, plus **direct photo upload** from the device (up to 3 per item). For developers and their own copies, settings have a separate **"Own App Key"** spoiler.
+- **Safe photo upload (Dropbox + WebP)**: before sending, each image is decoded by the browser's native decoder and redrawn on a clean `<canvas>` (max `1280px`, `WebP` compression) - this shrinks it 5-15x, strips all EXIF/GPS metadata and defuses the file. When a photo is explicitly deleted, or the trash is finally emptied, the files and empty folders in Dropbox are removed automatically; until then photos of deleted cards, categories and tabs wait in the trash.
+- **Archive of completed items**: archive purchases with one button on the card or all at once from the archive window - items leave the working lists but keep their tab, category, credit and schedule, and restore in one click. The archive window shows totals: count, cash sum and the number of items in credit.
+- **Trash and undo**: deleted items, categories, tabs and credits go to the trash first - each entity is a separate record, restore in one click from a toast or the trash window (a category and a tab come back as a shell, their contents stay in the trash and are restored separately), auto-cleanup by age (7-365 days, default 30), and Dropbox photos are removed only on final cleanup.
+- **Offline mode (PWA), shortcuts and share links**: the app works without internet and, when connection returns, merges changes from different devices without duplicates; a long press on the icon offers `New item` and `Search`, and a link from the system share menu opens the form with the URL and title filled in when the source provides them.
+- **3 interface languages (`RU` / `EN` / `AZ`), auto theme (`auto` / light / dark) and printing a list or card to PDF**: language and theme are stored locally on each device independently. A short onboarding tour runs on first launch.
 
-1. Откройте [Dropbox App Console](https://www.dropbox.com/developers/apps) → **Создать приложение (Create app)** → **Области с выборочным доступом (Scoped access)** → **Папка приложения (App folder)**.
-2. Во вкладке **Разрешения (Permissions)** отметьте:
+---
+
+## Screenshots
+
+<p align="center">
+  <img src="assets/screenshots/01-main-desktop.png" alt="Desktop checklist with summary cards" width="100%">
+</p>
+<p align="center">
+  <img src="assets/screenshots/02-main-mobile.png" alt="Mobile checklist" width="300">
+  <img src="assets/screenshots/03-finance.png" alt="Finance popover" width="420">
+</p>
+<p align="center">
+  <img src="assets/screenshots/04-credits.png" alt="Credits window" width="420">
+  <img src="assets/screenshots/05-subscriptions.png" alt="Subscriptions window" width="420">
+</p>
+<p align="center">
+  <img src="assets/screenshots/06-settings-sync-mobile.png" alt="Sync settings on mobile" width="300">
+</p>
+
+---
+
+## Sync
+
+One cloud provider is active at a time: Local, GitHub Secret Gist, GitLab Private Snippets or Dropbox App Folder. Data lives in `localStorage` and, when a provider is connected, is pushed to your own account.
+
+| Provider | Free limit | What it supports |
+| --- | --- | --- |
+| Local | browser only | manual `.json` export/import, smart backup reminder (`Off` / 7 / 14 / 30 days, default 14) |
+| GitHub Secret Gist | up to 10 MB | `raw_url` fallback, background checks via `ETag 304`, photos by URL |
+| GitLab Private Snippets | up to **50 MB** | native CORS, photos by URL |
+| Dropbox App Folder | **2 GB** free | one-click sign-in via OAuth 2.0 PKCE with a persistent `refresh_token`, direct photo upload from the device (up to 3 per item) |
+
+Tokens and OAuth data never leave the browser, except for requests to the API of the provider you chose.
+
+---
+
+## Your own Dropbox App Key (for your own copies)
+
+In the main **WM_CHECKLIST** app Dropbox sign-in is already configured and works in one click. If you deploy your own copy on another domain:
+
+1. Open the [Dropbox App Console](https://www.dropbox.com/developers/apps) → **Create app** → **Scoped access** → **App folder**.
+2. On the **Permissions** tab check:
    - `account_info.read`
    - `files.metadata.read`
    - `files.content.read`
    - `files.content.write`
-   и нажмите **Сохранить изменения (Submit)**.
-3. Во вкладке **Настройки (Settings)** добавьте ваш URL в **URI перенаправления (Redirect URIs)** и включите **Разрешить общедоступные программы Dropbox** (для PKCE).
-4. Скопируйте **Ключ приложения (App key)** в `DROPBOX_APP_KEY` в файле `js/config.js` (либо вставьте его в приложении в разделе **Настройки → Синхронизация → Dropbox → Свой App Key**).
+   and press **Submit**.
+3. On the **Settings** tab add your URL to **Redirect URIs** and enable **Allow public clients** (for PKCE).
+4. Copy the **App key** into `DROPBOX_APP_KEY` in `js/config.js` (or paste it in the app under **Settings → Sync → Dropbox → Own App Key**).
 
 ---
 
-## Структура проекта
+## Structure
 
 ```text
-├── index.html          # Основное приложение (PWA)
-├── privacy.html        # Политика конфиденциальности (для прямых ссылок / OAuth)
-├── terms.html          # Условия использования
-├── DONATE.md           # Реквизиты для добровольной поддержки проекта
-├── LICENSE             # Лицензия проекта (source-available)
-├── AGENTS.md           # Правила и контекст для ИИ-агентов
-├── manifest.json       # PWA-манифест
-├── sw.js               # Service Worker (офлайн-кэш)
-├── .gitignore          # Игнорируемые файлы
+├── index.html          # Main app (PWA)
+├── privacy.html        # Privacy policy (for direct links / OAuth)
+├── terms.html          # Terms of use
+├── DONATE.md           # Details for voluntary support
+├── LICENSE             # Project license (source-available)
+├── AGENTS.md           # Rules and context for AI agents
+├── manifest.json       # PWA manifest
+├── sw.js               # Service Worker (offline cache)
+├── .gitignore          # Ignored files
 ├── css/
-│   ├── tokens.css      # Палитра, шрифты и темы (dark / light)
-│   └── styles.css      # Стили интерфейса
+│   ├── tokens.css      # Palette, fonts and themes (dark / light)
+│   └── styles.css      # Interface styles
 ├── js/
-│   ├── i18n.js         # Загрузчик локализаций (locales/*.json)
-│   ├── config.js       # Конфигурация, расчёт кредитов и XSS-санитизация
-│   ├── storage.js      # Локальное хранилище и алгоритм авто-слияния
-│   ├── sync.js         # Мультипровайдерная синхронизация (GitHub / GitLab / Dropbox)
-│   ├── photos.js       # Клиентское WebP-сжатие, очистка EXIF и очистка папок Dropbox
-│   ├── render.js       # Рендеринг интерфейса
-│   └── app.js          # Логика приложения и обработчики событий
+│   ├── i18n.js         # Locale loader (locales/*.json)
+│   ├── config.js       # Configuration, credit math and XSS sanitization
+│   ├── storage.js      # Local storage and auto-merge algorithm
+│   ├── sync.js         # Multi-provider sync (GitHub / GitLab / Dropbox)
+│   ├── photos.js       # Client-side WebP compression, EXIF cleanup and Dropbox folder cleanup
+│   ├── render.js       # Interface rendering
+│   └── app.js          # App logic and event handlers
 ├── locales/
-│   ├── ru.json         # Русская локализация
-│   ├── en.json         # Английская локализация
-│   └── az.json         # Азербайджанская локализация
-├── rules/              # Правила разработки для агентов
+│   ├── ru.json         # Russian locale
+│   ├── en.json         # English locale
+│   └── az.json         # Azerbaijani locale
+├── rules/              # Development rules for agents
 ├── docs/
-│   └── superpowers/    # Идеи, спецификации и планы
+│   └── superpowers/    # Ideas, specs and plans
+├── scripts/
+│   └── verify.mjs      # JSON and locale consistency check
+├── tests/              # node --test unit tests
 └── assets/
-    ├── fonts/          # Локальный шрифт Finlandica
-    └── icons/          # Иконки PWA (192×192, 512×512)
+    ├── fonts/          # Local Finlandica font
+    └── icons/          # PWA icons (192×192, 512×512)
 
 .github/
-└── FUNDING.yml         # Кнопка спонсорства на GitHub
+├── FUNDING.yml         # Sponsorship button on GitHub
+└── workflows/
+    └── ci.yml          # CI: tests and checks
 ```
 
 ---
 
-## Лицензия и вклад
+## License
 
-Проект распространяется на условиях **source-available** (см. [LICENSE](LICENSE)). Это не лицензия открытого ПО по определению OSI.
+Distributed under **source-available** terms (see [LICENSE](LICENSE)). It is not an open-source license by the OSI definition.
 
-- Пользоваться приложением можно бесплатно в личных некоммерческих целях.
-- Менять код можно для личного некоммерческого использования.
-- Публиковать, распространять или передавать изменённые версии нельзя.
-- Идеи, баг-репорты и pull request'ы приветствуются в оригинальном репозитории. Принятые автором изменения становятся частью проекта.
+- You can use the app for free for personal, non-commercial purposes.
+- You can modify the code for personal, non-commercial use.
+- You cannot publish, distribute or transfer modified versions.
+- Ideas, bug reports and pull requests are welcome in the original repository. Changes accepted by the author become part of the project.
 
 ---
 
-## Обратная связь и поддержка
+## Feedback and support
 
-- Предложить идею: [GitHub Discussions](https://github.com/whtmst/checklist/discussions)
-- Сообщить об ошибке: [GitHub Issues](https://github.com/whtmst/checklist/issues)
-- Поддержать проект (строго добровольно): [DONATE.md](DONATE.md)
+- Suggest an idea: [GitHub Discussions](https://github.com/whtmst/checklist/discussions)
+- Report a bug: [GitHub Issues](https://github.com/whtmst/checklist/issues)
+- Support the project (strictly voluntary): [DONATE.md](DONATE.md)
 
 © 2026 [Mikhail Palagin (Wht Mst)](https://whtmst.github.io/)
