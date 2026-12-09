@@ -2407,7 +2407,8 @@
       document.getElementById('itemTitleInput').value = '';
       document.getElementById('itemPriceInput').value = '';
       document.getElementById('itemPrioritySelect').value = 'medium';
-      document.getElementById('itemStoreSelect').value = WM.CONFIG.STORES[0];
+      var firstVisibleStore = WM.storage.getStores(false)[0];
+      document.getElementById('itemStoreSelect').value = firstVisibleStore ? firstVisibleStore.name : WM.CONFIG.CUSTOM_STORE_VALUE;
       document.getElementById('itemCustomStoreInput').value = '';
       document.getElementById('customStoreGroup').classList.add('hidden');
       document.getElementById('itemLinkInput').value = '';
