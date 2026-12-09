@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>WM_CHECKLIST - social preview</title>
+  <style>
+    @font-face {
+      font-family: 'Finlandica';
+      src: url('../fonts/Finlandica-VariableFont_wght.ttf') format('truetype');
+      font-weight: 100 900;
+      font-display: block;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      width: 1200px;
+      height: 630px;
+      overflow: hidden;
+    }
+
+    body {
+      background: #141414 url('../icons/og-background.png') center / cover no-repeat;
+      font-family: 'Finlandica', -apple-system, 'Segoe UI', sans-serif;
+      position: relative;
+    }
+
+    .copy {
+      position: absolute;
+      left: 410px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 380px;
+    }
+
+    .title {
+      font-size: 48px;
+      line-height: 1;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: #EFEFEF;
+    }
+
+    .tagline {
+      margin-top: 16px;
+      font-size: 18px;
+      line-height: 1.35;
+      font-weight: 500;
+      color: #B5B5B5;
+    }
+
+    .note {
+      margin-top: 20px;
+      font-size: 14px;
+      font-weight: 600;
+      color: #C84B31;
+    }
+  </style>
+</head>
+<body>
+  <div class="copy">
+    <div class="title">WM_CHECKLIST</div>
+    <div class="tagline">Offline checklist · credits · subscriptions</div>
+    <div class="note">Free · Private · No server</div>
+  </div>
+</body>
+</html>
