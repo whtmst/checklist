@@ -86,6 +86,7 @@
 - Без секретов и дублирования конфигурации: [rules/no-hardcoding.md](rules/no-hardcoding.md).
 - Не редактировать файлы через PowerShell: [rules/no-powershell-file-editing.md](rules/no-powershell-file-editing.md).
 - Без коммитов, пушей и слияний без явного разрешения: [rules/no-unauthorized-commits.md](rules/no-unauthorized-commits.md).
+- Нельзя менять тесты, чтобы они проходили: чинится код, а не ожидания теста: [rules/testing-and-ci.md](rules/testing-and-ci.md).
 
 ## Проверка перед завершением
 

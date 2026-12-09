@@ -99,7 +99,96 @@
     ]
   };
 
+  /* Пресеты отображения чисел, дат и времени. auto - следовать языку интерфейса */
+  var FORMAT_KEY = 'wm_checklist_formats_v1';
+  var FORMAT_DEFAULTS = { number: 'auto', date: 'auto', time: 'auto', currencyPosition: 'auto' };
+  var LOCALE_FORMAT_DEFAULTS = {
+    ru: { number: 'space_comma', date: 'dmy_dot', time: '24h', currencyPosition: 'after' },
+    en: { number: 'comma_dot', date: 'mdy_slash', time: '12h', currencyPosition: 'before' },
+    az: { number: 'dot_comma', date: 'dmy_dot', time: '24h', currencyPosition: 'after' }
+  };
+
+  /* Язык интерфейса, ограниченный поддерживаемыми локалями */
+  function getActiveLocale() {
+    var lang = (WM.i18n && WM.i18n.getLang) ? WM.i18n.getLang() : 'en';
+    return LOCALE_FORMAT_DEFAULTS[lang] ? lang : 'en';
+  }
+
+  /* Пресеты языка по умолчанию - для сравнения в настройках формата */
+  function getLocaleFormatDefaults(lang) {
+    var base = LOCALE_FORMAT_DEFAULTS[lang] || LOCALE_FORMAT_DEFAULTS.en;
+    return { number: base.number, date: base.date, time: base.time, currencyPosition: base.currencyPosition };
+  }
+
+  /* Допустимые значения каждого пресета: всё остальное игнорируется */
+  var FORMAT_VALUES = {
+    number: ['auto', 'space_comma', 'comma_dot', 'dot_comma'],
+    date: ['auto', 'dmy_dot', 'mdy_slash', 'ymd_dash'],
+    time: ['auto', '24h', '12h'],
+    currencyPosition: ['auto', 'before', 'after']
+  };
+  var formatPrefsCache = null;
+
+  /* Настройки формата с устройства: недостающие поля берутся из auto */
+  function readFormatPrefs() {
+    if (formatPrefsCache) {
+      return {
+        number: formatPrefsCache.number,
+        date: formatPrefsCache.date,
+        time: formatPrefsCache.time,
+        currencyPosition: formatPrefsCache.currencyPosition
+      };
+    }
+    var out = { number: FORMAT_DEFAULTS.number, date: FORMAT_DEFAULTS.date, time: FORMAT_DEFAULTS.time, currencyPosition: FORMAT_DEFAULTS.currencyPosition };
+    try {
+      var raw = JSON.parse(localStorage.getItem(FORMAT_KEY) || '{}');
+      Object.keys(out).forEach(function (k) {
+        if (FORMAT_VALUES[k].indexOf(raw[k]) !== -1) out[k] = raw[k];
+      });
+    } catch (e) {}
+    formatPrefsCache = out;
+    return {
+      number: out.number,
+      date: out.date,
+      time: out.time,
+      currencyPosition: out.currencyPosition
+    };
+  }
+
+  /* Сохраняет только известные ключи с допустимыми значениями и возвращает новое состояние */
+  function setFormatPrefs(partial) {
+    var prefs = readFormatPrefs();
+    if (partial && typeof partial === 'object') {
+      Object.keys(FORMAT_DEFAULTS).forEach(function (k) {
+        if (typeof partial[k] === 'string' && FORMAT_VALUES[k].indexOf(partial[k]) !== -1) {
+          prefs[k] = partial[k];
+        }
+      });
+    }
+    formatPrefsCache = prefs;
+    try { localStorage.setItem(FORMAT_KEY, JSON.stringify(prefs)); } catch (e) {}
+    return {
+      number: prefs.number,
+      date: prefs.date,
+      time: prefs.time,
+      currencyPosition: prefs.currencyPosition
+    };
+  }
+
+  /* Итоговый пресет: переопределение с устройства важнее языка */
+  function resolveFormat(kind) {
+    var prefs = readFormatPrefs();
+    var base = LOCALE_FORMAT_DEFAULTS[getActiveLocale()];
+    return prefs[kind] === 'auto' ? base[kind] : prefs[kind];
+  }
+
   WM.utils = {
+    FORMAT_KEY: FORMAT_KEY,
+    getFormatPrefs: readFormatPrefs,
+    setFormatPrefs: setFormatPrefs,
+    getActiveLocale: getActiveLocale,
+    getLocaleFormatDefaults: getLocaleFormatDefaults,
+
     /* Защита от XSS: разрешаем только безопасные http:// и https:// ссылки */
     sanitizeUrl: function (rawUrl) {
       var s = String(rawUrl || '').trim();
@@ -141,13 +230,21 @@
       return WM.CONFIG.CURRENCY;
     },
 
+    /* Сумма по пресету чисел выбранного языка, символ валюты до или после */
     formatMoney: function (amount) {
       var rounded = Math.round((Number(amount) || 0) * 100) / 100;
       var sign = rounded < 0 ? '-' : '';
-      var abs = Math.abs(rounded);
-      var parts = abs.toString().split('.');
-      parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
-      return sign + parts.join(',') + ' ' + WM.utils.getCurrency();
+      var parts = Math.abs(rounded).toFixed(2).split('.');
+      var numberPreset = resolveFormat('number');
+      var groupSep = numberPreset === 'comma_dot' ? ',' : (numberPreset === 'dot_comma' ? '.' : ' ');
+      var decimalSep = numberPreset === 'comma_dot' ? '.' : ',';
+      parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, groupSep);
+      var body = parts[0] + decimalSep + parts[1];
+      var currency = WM.utils.getCurrency();
+      if (!currency) return sign + body;
+      return resolveFormat('currencyPosition') === 'after'
+        ? sign + body + ' ' + currency
+        : sign + currency + body;
     },
 
     getPriority: function (id) {
@@ -179,23 +276,42 @@
       return 'Installment';
     },
 
+    /* Время из ISO-строки: локальные часы и минуты, 24h или 12h с AM/PM */
     formatTime: function (isoString) {
       if (!isoString) return '';
-      try {
-        var d = new Date(isoString);
-        var lang = (WM.i18n && WM.i18n.getLang) ? WM.i18n.getLang() : 'en';
-        var locale = { ru: 'ru-RU', en: 'en-US', az: 'az-AZ' }[lang] || 'en-US';
-        return d.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit', hour12: false });
-      } catch (e) {
-        return '';
+      var d = new Date(isoString);
+      if (isNaN(d.getTime())) return '';
+      var hours = d.getHours();
+      var minutes = d.getMinutes();
+      var pad = function (n) { return n < 10 ? '0' + n : String(n); };
+      if (resolveFormat('time') === '12h') {
+        var h12 = hours % 12;
+        if (h12 === 0) h12 = 12;
+        return h12 + ':' + pad(minutes) + ' ' + (hours >= 12 ? 'PM' : 'AM');
       }
+      return pad(hours) + ':' + pad(minutes);
     },
 
-    formatDateRu: function (dateStr) {
+    /* Дата YYYY-MM-DD разбирается по частям, без new Date() для вывода */
+    formatDate: function (dateStr) {
       if (!dateStr) return '';
-      var parts = String(dateStr).split('-');
-      if (parts.length !== 3) return dateStr;
-      return parts[2] + '.' + parts[1] + '.' + parts[0];
+      var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(dateStr));
+      if (!m) return '';
+      var y = parseInt(m[1], 10);
+      var mo = parseInt(m[2], 10);
+      var d = parseInt(m[3], 10);
+      // Проверяем существование даты (31.02 и т.п.), не меняя исходные части
+      var probe = new Date(y, mo - 1, d);
+      if (probe.getFullYear() !== y || probe.getMonth() !== mo - 1 || probe.getDate() !== d) return '';
+      var preset = resolveFormat('date');
+      if (preset === 'mdy_slash') return m[2] + '/' + m[3] + '/' + m[1];
+      if (preset === 'ymd_dash') return m[1] + '-' + m[2] + '-' + m[3];
+      return m[3] + '.' + m[2] + '.' + m[1];
+    },
+
+    /* Старое имя, остаётся алиасом до конца миграции вызовов */
+    formatDateRu: function (dateStr) {
+      return WM.utils.formatDate(dateStr);
     },
 
     /* График обычного кредита / рассрочки / Ninja */
@@ -241,8 +357,8 @@
       return {
         startDate: startDateStr,
         endDate: endStr,
-        startFormatted: WM.utils.formatDateRu(startDateStr),
-        endFormatted: WM.utils.formatDateRu(endStr),
+        startFormatted: WM.utils.formatDate(startDateStr),
+        endFormatted: WM.utils.formatDate(endStr),
         totalMonths: m,
         elapsedMonths: elapsed,
         remainingMonths: remaining,
@@ -276,7 +392,7 @@
 
       return {
         dueDate: dueDateStr,
-        dueFormatted: WM.utils.formatDateRu(dueDateStr),
+        dueFormatted: WM.utils.formatDate(dueDateStr),
         daysLeft: diffDays,
         isOverdue: diffDays < 0,
         isUrgent: diffDays >= 0 && diffDays <= 7,

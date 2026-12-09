@@ -172,7 +172,7 @@
   function appendScheduleOrGraceBlock(container, opts) {
     if (opts.paidOff) {
       var pWrap = el('div', 'credit-progress-wrap');
-      var paidDateStr = opts.paidOffAt ? WM.utils.formatDateRu(String(opts.paidOffAt).slice(0, 10)) : '';
+      var paidDateStr = opts.paidOffAt ? WM.utils.formatDate(String(opts.paidOffAt).slice(0, 10)) : '';
       var paidLabel = paidDateStr
         ? WM.i18n.t('credits_status_paid_off_date', { date: paidDateStr })
         : WM.i18n.t('credits_status_paid_off');
@@ -390,20 +390,20 @@
       catItems.sort(function (a, b) {
         if (sortMode === 'price_desc') {
           if (b.price !== a.price) return b.price - a.price;
-          return a.title.localeCompare(b.title, 'ru');
+          return a.title.localeCompare(b.title, WM.utils.getActiveLocale());
         }
         if (sortMode === 'price_asc') {
           if (a.price !== b.price) return a.price - b.price;
-          return a.title.localeCompare(b.title, 'ru');
+          return a.title.localeCompare(b.title, WM.utils.getActiveLocale());
         }
         if (sortMode === 'newest') {
           var ta = Date.parse(a.createdAt || '') || 0;
           var tb = Date.parse(b.createdAt || '') || 0;
           if (tb !== ta) return tb - ta;
-          return a.title.localeCompare(b.title, 'ru');
+          return a.title.localeCompare(b.title, WM.utils.getActiveLocale());
         }
         if (sortMode === 'alpha') {
-          return a.title.localeCompare(b.title, 'ru');
+          return a.title.localeCompare(b.title, WM.utils.getActiveLocale());
         }
         // По умолчанию: по приоритету (некупленные сверху)
         if (a.checked !== b.checked) return a.checked ? 1 : -1;
@@ -472,20 +472,20 @@
       var ib = b.item || b;
       if (mode === 'price_desc') {
         if (ib.price !== ia.price) return ib.price - ia.price;
-        return ia.title.localeCompare(ib.title, 'ru');
+        return ia.title.localeCompare(ib.title, WM.utils.getActiveLocale());
       }
       if (mode === 'price_asc') {
         if (ia.price !== ib.price) return ia.price - ib.price;
-        return ia.title.localeCompare(ib.title, 'ru');
+        return ia.title.localeCompare(ib.title, WM.utils.getActiveLocale());
       }
       if (mode === 'newest') {
         var ta = Date.parse(ia.createdAt || '') || 0;
         var tb = Date.parse(ib.createdAt || '') || 0;
         if (tb !== ta) return tb - ta;
-        return ia.title.localeCompare(ib.title, 'ru');
+        return ia.title.localeCompare(ib.title, WM.utils.getActiveLocale());
       }
       if (mode === 'alpha') {
-        return ia.title.localeCompare(ib.title, 'ru');
+        return ia.title.localeCompare(ib.title, WM.utils.getActiveLocale());
       }
       if (ia.checked !== ib.checked) return ia.checked ? 1 : -1;
       return WM.utils.getPriority(ia.priority).rank - WM.utils.getPriority(ib.priority).rank;
@@ -946,7 +946,7 @@
     var nearestEl = document.getElementById('subsNearestKpi');
     if (nearestEl) {
       nearestEl.textContent = totals.nearestDate
-        ? tr('subs_nearest', { date: WM.utils.formatDateRu(totals.nearestDate) })
+        ? tr('subs_nearest', { date: WM.utils.formatDate(totals.nearestDate) })
         : tr('subs_no_date');
     }
 
@@ -1011,7 +1011,7 @@
         tr('subs_per_month', { v: fmt(WM.utils.calcSubscriptionMonthly(sub.amount, sub.period)) })
       ));
       if (sub.nextDate) {
-        metrics.appendChild(createMetricSpan(tr('subs_next_date'), WM.utils.formatDateRu(sub.nextDate)));
+        metrics.appendChild(createMetricSpan(tr('subs_next_date'), WM.utils.formatDate(sub.nextDate)));
       }
       card.appendChild(metrics);
 
@@ -1301,9 +1301,68 @@
     });
   }
 
+  /* Заполняет select вариантами и выставляет текущее значение */
+  function fillFormatSelect(id, options, value) {
+    var sel = document.getElementById(id);
+    if (!sel) return;
+    sel.innerHTML = '';
+    options.forEach(function (o) {
+      var opt = document.createElement('option');
+      opt.value = o.value;
+      opt.textContent = o.label;
+      sel.appendChild(opt);
+    });
+    sel.value = value;
+  }
+
   function renderGeneralSettings(handlers) {
     var langSel = document.getElementById('langSelect');
     if (langSel) langSel.value = WM.i18n.getLang();
+
+    // Форматы чисел, дат и времени: главный пресет и ручной набор
+    var formatPrefs = WM.utils.getFormatPrefs();
+    var activeFormats = WM.utils.getLocaleFormatDefaults(WM.utils.getActiveLocale());
+    var effectiveFormat = function (kind) {
+      return formatPrefs[kind] === 'auto' ? activeFormats[kind] : formatPrefs[kind];
+    };
+    var formatKeys = ['number', 'date', 'time', 'currencyPosition'];
+    var formatPreset = 'custom';
+    var formatLangs = ['ru', 'en', 'az'];
+    for (var fi = 0; fi < formatLangs.length; fi++) {
+      var langFormats = WM.utils.getLocaleFormatDefaults(formatLangs[fi]);
+      var sameFormats = formatKeys.every(function (k) { return effectiveFormat(k) === langFormats[k]; });
+      if (sameFormats) {
+        formatPreset = formatLangs[fi] === WM.utils.getActiveLocale() ? 'auto' : formatLangs[fi];
+        break;
+      }
+    }
+    fillFormatSelect('formatPresetSelect', [
+      { value: 'auto', label: WM.i18n.t('gen_format_auto') },
+      { value: 'ru', label: WM.i18n.t('gen_format_preset_ru') },
+      { value: 'en', label: WM.i18n.t('gen_format_preset_en') },
+      { value: 'az', label: WM.i18n.t('gen_format_preset_az') },
+      { value: 'custom', label: WM.i18n.t('gen_format_custom') }
+    ], formatPreset);
+    var formatCustomRow = document.getElementById('formatCustomRow');
+    if (formatCustomRow) formatCustomRow.classList.toggle('hidden', formatPreset !== 'custom');
+    fillFormatSelect('numberFormatSelect', [
+      { value: 'space_comma', label: WM.i18n.t('fmt_number_space_comma') },
+      { value: 'comma_dot', label: WM.i18n.t('fmt_number_comma_dot') },
+      { value: 'dot_comma', label: WM.i18n.t('fmt_number_dot_comma') }
+    ], effectiveFormat('number'));
+    fillFormatSelect('dateFormatSelect', [
+      { value: 'dmy_dot', label: WM.i18n.t('fmt_date_dmy') },
+      { value: 'mdy_slash', label: WM.i18n.t('fmt_date_mdy') },
+      { value: 'ymd_dash', label: WM.i18n.t('fmt_date_ymd') }
+    ], effectiveFormat('date'));
+    fillFormatSelect('timeFormatSelect', [
+      { value: '24h', label: WM.i18n.t('fmt_time_24h') },
+      { value: '12h', label: WM.i18n.t('fmt_time_12h') }
+    ], effectiveFormat('time'));
+    fillFormatSelect('currencyPositionSelect', [
+      { value: 'after', label: WM.i18n.t('fmt_currency_after') },
+      { value: 'before', label: WM.i18n.t('fmt_currency_before') }
+    ], effectiveFormat('currencyPosition'));
     var remSel = document.getElementById('backupReminderSelect');
     if (remSel) remSel.value = String(WM.storage.getBackupReminderDays());
     renderDonateLinks('aboutDonateLinks');
@@ -1719,7 +1778,7 @@
       }
     }
     if (/^\d{4}-\d{2}-\d{2}$/.test(archivedDate)) {
-      badges.appendChild(el('span', 'badge badge-note-hint', WM.utils.formatDateRu(archivedDate)));
+      badges.appendChild(el('span', 'badge badge-note-hint', WM.utils.formatDate(archivedDate)));
     }
     left.appendChild(badges);
 
@@ -1839,7 +1898,7 @@
       if (originText) badges.appendChild(el('span', 'badge badge-store', tr('trash_from', { place: originText })));
       var dateStr = String(entry.deletedAt || '').slice(0, 10);
       if (/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) {
-        badges.appendChild(el('span', 'badge badge-note-hint', WM.utils.formatDateRu(dateStr)));
+        badges.appendChild(el('span', 'badge badge-note-hint', WM.utils.formatDate(dateStr)));
       }
       left.appendChild(badges);
 

@@ -528,7 +528,7 @@
       ? WM.i18n.t('print_all_items')
       : WM.storage.getActiveTab().name;
     var now = new Date();
-    dateEl.textContent = WM.utils.formatDateRu(now.getFullYear() + '-' + pad2(now.getMonth() + 1) + '-' + pad2(now.getDate()));
+    dateEl.textContent = WM.utils.formatDate(now.getFullYear() + '-' + pad2(now.getMonth() + 1) + '-' + pad2(now.getDate()));
   }
 
   function printCurrentList() {
@@ -2259,6 +2259,31 @@
         : WM.i18n.t('sync_never');
       refreshUI();
       showToast(WM.i18n.t('toast_lang_changed'));
+    });
+
+    document.getElementById('formatPresetSelect').addEventListener('change', function (e) {
+      var preset = e.target.value;
+      if (preset === 'custom') {
+        // Custom ничего не меняет, только раскрывает вложенные селекты
+        var row = document.getElementById('formatCustomRow');
+        if (row) row.classList.remove('hidden');
+        return;
+      }
+      if (preset === 'auto') {
+        WM.utils.setFormatPrefs({ number: 'auto', date: 'auto', time: 'auto', currencyPosition: 'auto' });
+      } else {
+        WM.utils.setFormatPrefs(WM.utils.getLocaleFormatDefaults(preset));
+      }
+      refreshUI();
+    });
+
+    [['numberFormatSelect', 'number'], ['dateFormatSelect', 'date'], ['timeFormatSelect', 'time'], ['currencyPositionSelect', 'currencyPosition']].forEach(function (pair) {
+      document.getElementById(pair[0]).addEventListener('change', function (e) {
+        var patch = {};
+        patch[pair[1]] = e.target.value;
+        WM.utils.setFormatPrefs(patch);
+        refreshUI();
+      });
     });
 
     document.getElementById('backupReminderSelect').addEventListener('change', function (e) {

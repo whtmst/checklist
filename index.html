@@ -800,26 +800,12 @@
         <button type="button" class="modal-close" data-close-modal="syncModal" aria-label="Close">✕</button>
       </div>
 
-      <!-- ВКЛАДКА 1: ОБЩИЕ НАСТРОЙКИ (Валюта, Магазины, Типы кредитов) -->
+      <!-- ВКЛАДКА 1: ОБЩИЕ НАСТРОЙКИ (Язык, валюта, формат, бэкап, магазины, типы кредитов) -->
       <div class="modal-form" id="settingsTabGeneral">
         <div class="sync-panel">
-          <div class="section-kicker" data-i18n="gen_currency_kicker">CURRENCY, LANGUAGE & BACKUP</div>
-          <div class="form-row-2">
-            <div class="form-group">
-              <label class="form-label" for="currencyPresetSelect" data-i18n="gen_currency_label">Currency</label>
-              <select class="select" id="currencyPresetSelect"></select>
-            </div>
-            <div class="form-group hidden" id="customCurrencyGroup">
-              <label class="form-label" for="customCurrencyInput" data-i18n="gen_currency_custom_label">Custom symbol (1-5 chars)</label>
-              <div class="input-with-btn">
-                <input type="text" class="input input-mono" id="customCurrencyInput" maxlength="5" placeholder="£, BYN, zł...">
-                <button type="button" class="btn btn-accent btn-sm" id="applyCustomCurrencyBtn" data-i18n="btn_ok">OK</button>
-              </div>
-            </div>
-          </div>
-          <p class="form-hint" data-i18n="gen_currency_hint">Updates instantly across the entire app and syncs between devices.</p>
+          <div class="section-kicker" data-i18n="gen_currency_kicker">LANGUAGE, CURRENCY & BACKUP</div>
 
-          <div class="form-row-2" style="margin-top: 10px;">
+          <div class="form-row-2">
             <div class="form-group">
               <label class="form-label" for="langSelect" data-i18n="gen_lang_label">Interface language</label>
               <select class="select" id="langSelect">
@@ -828,6 +814,47 @@
                 <option value="az">Azərbaycanca (AZ)</option>
               </select>
             </div>
+          </div>
+
+          <div class="form-row-2" style="margin-top: 10px;">
+            <div class="form-group">
+              <label class="form-label" for="currencyPresetSelect" data-i18n="gen_currency_label">Currency</label>
+              <select class="select" id="currencyPresetSelect"></select>
+              <div class="hidden" id="customCurrencyGroup" style="margin-top: 8px;">
+                <label class="form-label" for="customCurrencyInput" data-i18n="gen_currency_custom_label">Custom symbol (1-5 chars)</label>
+                <div class="input-with-btn">
+                  <input type="text" class="input input-mono" id="customCurrencyInput" maxlength="5" placeholder="£, BYN, zł...">
+                  <button type="button" class="btn btn-accent btn-sm" id="applyCustomCurrencyBtn" data-i18n="btn_ok">OK</button>
+                </div>
+              </div>
+              <p class="form-hint" data-i18n="gen_currency_hint">Updates instantly across the entire app and syncs between devices.</p>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="formatPresetSelect" data-i18n="gen_format_label">Format</label>
+              <select class="select" id="formatPresetSelect"></select>
+            </div>
+          </div>
+
+          <div class="form-row-2 hidden" id="formatCustomRow">
+            <div class="form-group">
+              <label class="form-label" for="numberFormatSelect" data-i18n="gen_format_numbers">Numbers</label>
+              <select class="select" id="numberFormatSelect"></select>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="dateFormatSelect" data-i18n="gen_format_date">Date</label>
+              <select class="select" id="dateFormatSelect"></select>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="timeFormatSelect" data-i18n="gen_format_time">Time</label>
+              <select class="select" id="timeFormatSelect"></select>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="currencyPositionSelect" data-i18n="gen_format_currency">Currency symbol</label>
+              <select class="select" id="currencyPositionSelect"></select>
+            </div>
+          </div>
+
+          <div class="form-row-2" style="margin-top: 10px;">
             <div class="form-group">
               <label class="form-label" for="backupReminderSelect" data-i18n="gen_backup_label">Remind to export .json</label>
               <select class="select" id="backupReminderSelect">
@@ -836,9 +863,9 @@
                 <option value="14" data-i18n="gen_backup_14">Every 14 days</option>
                 <option value="30" data-i18n="gen_backup_30">Every 30 days</option>
               </select>
+              <p class="form-hint" data-i18n="gen_backup_hint">Shows a gentle top banner with a 1-click JSON export when it is time to back up.</p>
             </div>
           </div>
-          <p class="form-hint" data-i18n="gen_backup_hint">Shows a gentle top banner with a 1-click JSON export when it is time to back up.</p>
         </div>
 
         <div class="sync-divider"></div>
