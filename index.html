@@ -789,15 +789,15 @@
   <div class="modal-backdrop" id="syncModal" aria-hidden="true">
     <div class="modal-box modal-box--xl" role="dialog" aria-modal="true" aria-labelledby="syncModalTitle">
       <div class="modal-header modal-header--tabs">
-        <div class="settings-header-left">
+        <div class="settings-header-top">
           <h3 id="syncModalTitle" data-i18n="settings_title">Settings</h3>
-          <div class="settings-tabs" id="settingsModalTabs" role="tablist">
-            <button type="button" class="settings-tab-btn active" data-settings-tab="general" role="tab" aria-selected="true" data-i18n="settings_tab_general">General</button>
-            <button type="button" class="settings-tab-btn" data-settings-tab="sync" role="tab" aria-selected="false" data-i18n="settings_tab_sync">Sync</button>
-            <button type="button" class="settings-tab-btn" data-settings-tab="about" role="tab" aria-selected="false" data-i18n="settings_tab_about">About</button>
-          </div>
+          <button type="button" class="modal-close" data-close-modal="syncModal" aria-label="Close">✕</button>
         </div>
-        <button type="button" class="modal-close" data-close-modal="syncModal" aria-label="Close">✕</button>
+        <div class="settings-tabs" id="settingsModalTabs" role="tablist">
+          <button type="button" class="settings-tab-btn active" data-settings-tab="general" role="tab" aria-selected="true" data-i18n="settings_tab_general">General</button>
+          <button type="button" class="settings-tab-btn" data-settings-tab="sync" role="tab" aria-selected="false" data-i18n="settings_tab_sync">Sync</button>
+          <button type="button" class="settings-tab-btn" data-settings-tab="about" role="tab" aria-selected="false" data-i18n="settings_tab_about">About</button>
+        </div>
       </div>
 
       <!-- ВКЛАДКА 1: ОБЩИЕ НАСТРОЙКИ (Язык, валюта, формат, бэкап, магазины, типы кредитов) -->

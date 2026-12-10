@@ -2565,28 +2565,34 @@ a.badge-store-link:hover {
   color: var(--accent);
 }
 
-/* Вкладки в шапке окна Настроек */
+/* Вкладки в шапке окна Настроек: заголовок и крестик сверху, вкладки ниже */
 .modal-header--tabs {
-  align-items: center;
-  gap: 12px;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
 }
 
-.settings-header-left {
+.settings-header-top {
   display: flex;
   align-items: center;
-  gap: 14px;
-  flex-wrap: wrap;
-  min-width: 0;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+}
+
+.settings-header-top h3 {
+  margin: 0;
 }
 
 .settings-tabs {
-  display: inline-flex;
+  display: flex;
   align-items: center;
   gap: 4px;
   padding: 3px;
   border-radius: var(--radius-sm);
   background: var(--bg-input);
   border: 1px solid var(--border-subtle);
+  width: 100%;
 }
 
 .settings-tab-btn {
@@ -2597,10 +2603,12 @@ a.badge-store-link:hover {
   font-family: inherit;
   font-size: 12.5px;
   font-weight: 600;
-  padding: 5px 12px;
+  padding: 6px 12px;
   border-radius: calc(var(--radius-sm) - 2px);
   cursor: pointer;
   transition: background 0.15s, color 0.15s;
+  white-space: nowrap;
+  text-align: center;
 }
 
 .settings-tab-btn:hover {
@@ -2689,8 +2697,15 @@ a.badge-store-link:hover {
     font-size: 11.5px;
     padding: 4px 9px;
   }
-  .settings-header-left {
-    gap: 8px;
+  .settings-tabs {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .settings-tab-btn {
+    padding: 6px 2px;
+    font-size: 11.5px;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 }
 
