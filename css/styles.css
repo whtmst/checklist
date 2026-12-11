@@ -14,6 +14,30 @@ html {
   scroll-behavior: smooth;
 }
 
+/* Видимый фокус только для клавиатуры */
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+:focus:not(:focus-visible) {
+  outline: none;
+}
+
+/* Уважаем системную настройку «уменьшить движение» */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
 body {
   background-color: var(--bg-page);
   color: var(--text-primary);
@@ -781,7 +805,7 @@ body.modal-open {
 .category-count {
   font-family: var(--font-mono);
   font-size: 11.5px;
-  color: var(--text-muted);
+  color: var(--text-secondary);
 }
 
 .category-header-right {
@@ -2298,7 +2322,6 @@ a.badge-store-link:hover {
   color: var(--text-primary);
   font-family: var(--font-sans);
   font-size: 16px;
-  outline: none;
 }
 
 .spotlight-input::placeholder {
@@ -2775,7 +2798,7 @@ a.badge-store-link:hover {
   letter-spacing: inherit;
   text-transform: uppercase;
   font-weight: 700;
-  color: var(--accent);
+  color: var(--accent-link);
   text-decoration: none;
   cursor: pointer;
   transition: opacity 0.15s;

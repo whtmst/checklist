@@ -33,11 +33,12 @@
   /* Текст */
   --text-primary: #EFEFEF;
   --text-secondary: #B5B5B5;
-  --text-muted: #7C7C7C;
+  --text-muted: #878787;
 
   /* Главный акцент (терракотовый с WHT MST'S HUB) */
   --accent: #C84B31;
   --accent-hover: #DC583D;
+  --accent-link: #E06045; /* текстовые ссылки: контраст 4.5+ на тёмных поверхностях */
   --accent-text: #FFFFFF;
   --accent-soft: rgba(200, 75, 49, 0.14);
   --accent-border: rgba(200, 75, 49, 0.45);
@@ -99,6 +100,7 @@
 
   --accent: #C84B31;
   --accent-hover: #B13E26;
+  --accent-link: #B13E26; /* текстовые ссылки: контраст 4.5+ на светлых поверхностях */
   --accent-text: #FFFFFF;
   --accent-soft: rgba(200, 75, 49, 0.10);
   --accent-border: rgba(200, 75, 49, 0.38);

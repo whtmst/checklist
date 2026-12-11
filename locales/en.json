@@ -655,5 +655,21 @@
   "toast_bundle_restore_failed": "Credit not restored: its items were deleted",
   "confirm_empty_trash": "Empty the trash completely? The entries cannot be restored.",
   "confirm_empty_trash_filtered": "Empty the selected entries? They cannot be restored.",
-  "confirm_delete_forever": "Delete this entry forever? It cannot be restored."
+  "confirm_delete_forever": "Delete this entry forever? It cannot be restored.",
+  "common_close": "Close",
+  "common_prev": "Previous",
+  "common_next": "Next",
+  "common_scroll_left": "Scroll tabs left",
+  "common_scroll_right": "Scroll tabs right",
+  "common_previous_photo": "Previous photo",
+  "common_next_photo": "Next photo",
+  "aria_lists": "Lists",
+  "aria_tab_summary": "Tab summary",
+  "aria_sort_items": "Sort items",
+  "aria_filter_status": "Filter by status",
+  "aria_filter_priority": "Filter by priority",
+  "aria_filter_store": "Filter by store",
+  "aria_global_search": "Global search",
+  "aria_all_items": "All items",
+  "aria_search_items": "Search items"
 }

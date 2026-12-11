@@ -229,6 +229,12 @@
     var allItemsCount = 0;
     state.tabs.forEach(function (t) { allItemsCount += activeItemsCount(t); });
     if (allCount) allCount.textContent = String(allItemsCount);
+    // Видимый счётчик входит в доступное имя и подсказку
+    if (allBtn) {
+      var allLabel = WM.i18n.t('nav_all_title') + ' (' + allItemsCount + ')';
+      allBtn.setAttribute('aria-label', allLabel);
+      allBtn.setAttribute('title', allLabel);
+    }
 
     var container = document.getElementById('tabsList');
     container.innerHTML = '';
@@ -1678,6 +1684,8 @@
     if (allChip) allChip.classList.toggle('active', tabId === '__all__');
     var allCount = document.getElementById('archiveAllCount');
     if (allCount) allCount.textContent = String(archivedCount);
+    // Доступное имя должно содержать видимый счётчик
+    if (allChip) allChip.setAttribute('aria-label', WM.i18n.t('aria_all_items') + ' (' + archivedCount + ')');
 
     var counter = document.getElementById('archiveCounter');
     if (counter) counter.textContent = tr('mgr_count_items', { n: entries.length });

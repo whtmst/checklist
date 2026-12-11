@@ -191,9 +191,11 @@
   function openPhotoLightbox() {
     if (drawerGalleryUrls.length === 0) return;
     var lb = document.getElementById('photoLightbox');
+    rememberOverlayFocus(lb);
     lb.classList.add('open');
     lb.setAttribute('aria-hidden', 'false');
     updateLightboxView();
+    focusFirstIn(lb);
   }
 
   function closePhotoLightbox() {
@@ -201,6 +203,7 @@
     if (!lb) return;
     lb.classList.remove('open');
     lb.setAttribute('aria-hidden', 'true');
+    restoreOverlayFocus(lb);
   }
 
   function updateLightboxView() {
@@ -393,12 +396,62 @@
     document.body.classList.toggle('modal-open', anyOpen);
   }
 
+  /* Элементы, на которые можно поставить фокус внутри контейнера */
+  function isVisibleNode(n) {
+    return !!n && n.getClientRects().length > 0 && getComputedStyle(n).visibility !== 'hidden';
+  }
+
+  function getFocusable(container) {
+    if (!container) return [];
+    var nodes = container.querySelectorAll(
+      'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+    );
+    return Array.prototype.filter.call(nodes, function (n) {
+      return !n.closest('[inert]') && isVisibleNode(n);
+    });
+  }
+
+  /* Слои открываются друг над другом: храним их порядок и куда вернуть фокус */
+  var overlayStack = [];
+  var focusReturnStack = [];
+
+  function rememberOverlayFocus(overlay) {
+    if (!overlay || overlayStack.indexOf(overlay) !== -1) return;
+    overlayStack.push(overlay);
+    focusReturnStack.push(document.activeElement);
+  }
+
+  function restoreOverlayFocus(overlay) {
+    var idx = overlayStack.indexOf(overlay);
+    if (idx === -1) return;
+    overlayStack.splice(idx, 1);
+    var target = focusReturnStack.splice(idx, 1)[0];
+    var top = overlayStack.length > 0 ? overlayStack[overlayStack.length - 1] : null;
+    if (top) {
+      // Пока открыт нижний слой, фокус не должен уходить из него
+      var topFocusables = getFocusable(top);
+      if (target && top.contains(target) && isVisibleNode(target)) target.focus();
+      else if (topFocusables.length > 0) topFocusables[0].focus();
+      return;
+    }
+    if (target && target !== document.body && document.contains(target) && isVisibleNode(target)) {
+      target.focus();
+    }
+  }
+
+  function focusFirstIn(container) {
+    var focusables = getFocusable(container);
+    if (focusables.length > 0) focusables[0].focus();
+  }
+
   function openModal(id) {
     var m = document.getElementById(id);
     if (!m) return;
+    rememberOverlayFocus(m);
     m.classList.add('open');
     m.setAttribute('aria-hidden', 'false');
     updateBodyScrollLock();
+    focusFirstIn(m);
   }
 
   function closeModal(id) {
@@ -407,6 +460,7 @@
     m.classList.remove('open');
     m.setAttribute('aria-hidden', 'true');
     updateBodyScrollLock();
+    restoreOverlayFocus(m);
   }
 
   function isModalOpen(id) {
@@ -420,9 +474,12 @@
     viewingItemId = itemId;
     WM.render.renderItemDrawer(found.item, found.tab, getCommonHandlers());
     var drawer = document.getElementById('itemDetailDrawer');
+    rememberOverlayFocus(drawer);
+    drawer.removeAttribute('inert');
     drawer.classList.add('open');
     drawer.setAttribute('aria-hidden', 'false');
     updateBodyScrollLock();
+    focusFirstIn(drawer);
   }
 
   function closeItemDrawer() {
@@ -430,16 +487,9 @@
     var drawer = document.getElementById('itemDetailDrawer');
     drawer.classList.remove('open');
     drawer.setAttribute('aria-hidden', 'true');
+    drawer.setAttribute('inert', '');
     updateBodyScrollLock();
-  }
-
-  function closeAllOverlays() {
-    closeItemDrawer();
-    document.querySelectorAll('.modal-backdrop.open').forEach(function (m) {
-      m.classList.remove('open');
-      m.setAttribute('aria-hidden', 'true');
-    });
-    updateBodyScrollLock();
+    restoreOverlayFocus(drawer);
   }
 
   var THEME_MODES = ['auto', 'light', 'dark'];
@@ -1596,6 +1646,7 @@
     if (!el) return;
     el.classList.remove('show');
     el.setAttribute('aria-hidden', 'true');
+    el.setAttribute('inert', '');
   }
 
   function checkBackupReminder() {
@@ -1623,6 +1674,7 @@
         if (el) {
           el.classList.add('show');
           el.setAttribute('aria-hidden', 'false');
+          el.removeAttribute('inert');
         }
       }
     } catch (e) {}
@@ -1991,17 +2043,31 @@
           setFinancePopoverOpen(false);
           return;
         }
-        var lb = document.getElementById('photoLightbox');
-        if (lb && lb.classList.contains('open')) {
-          closePhotoLightbox();
-          return;
+        // Закрываем верхний слой из стека, как и Tab-ловушка
+        var topLayer = overlayStack.length > 0 ? overlayStack[overlayStack.length - 1] : null;
+        if (topLayer) {
+          if (topLayer.id === 'photoLightbox') closePhotoLightbox();
+          else if (topLayer.id === 'itemDetailDrawer') closeItemDrawer();
+          else tryCloseModal(topLayer.id, false);
         }
-        var openModals = document.querySelectorAll('.modal-backdrop.open');
-        if (openModals.length > 0) {
-          var topModal = openModals[openModals.length - 1];
-          tryCloseModal(topModal.id, false);
-        } else {
-          closeItemDrawer();
+      }
+      // Запираем Tab внутри верхнего открытого слоя
+      if (e.key === 'Tab') {
+        var activeBox = overlayStack.length > 0 ? overlayStack[overlayStack.length - 1] : null;
+        if (activeBox) {
+          var focusables = getFocusable(activeBox);
+          if (focusables.length > 0) {
+            var first = focusables[0];
+            var last = focusables[focusables.length - 1];
+            var outside = !activeBox.contains(document.activeElement);
+            if (e.shiftKey && (document.activeElement === first || outside)) {
+              e.preventDefault();
+              last.focus();
+            } else if (!e.shiftKey && (document.activeElement === last || outside)) {
+              e.preventDefault();
+              first.focus();
+            }
+          }
         }
       }
     }, true);

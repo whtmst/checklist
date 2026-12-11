@@ -655,5 +655,21 @@
   "toast_bundle_restore_failed": "Kredit bərpa edilmədi: mövqeləri silinib",
   "confirm_empty_trash": "Səbət tamamilə təmizlənsin? Qeydləri bərpa etmək mümkün olmayacaq.",
   "confirm_empty_trash_filtered": "Seçilmiş qeydlər təmizlənsin? Onları bərpa etmək mümkün olmayacaq.",
-  "confirm_delete_forever": "Bu qeyd birdəfəlik silinsin? Onu bərpa etmək mümkün olmayacaq."
+  "confirm_delete_forever": "Bu qeyd birdəfəlik silinsin? Onu bərpa etmək mümkün olmayacaq.",
+  "common_close": "Bağla",
+  "common_prev": "Əvvəlki",
+  "common_next": "Növbəti",
+  "common_scroll_left": "Vərəqləri sola sürüşdür",
+  "common_scroll_right": "Vərəqləri sağa sürüşdür",
+  "common_previous_photo": "Əvvəlki foto",
+  "common_next_photo": "Növbəti foto",
+  "aria_lists": "Vərəqlər",
+  "aria_tab_summary": "Vərəq xülasəsi",
+  "aria_sort_items": "Mövqeləri sırala",
+  "aria_filter_status": "Statusa görə filtr",
+  "aria_filter_priority": "Prioritetə görə filtr",
+  "aria_filter_store": "Mağazaya görə filtr",
+  "aria_global_search": "Qlobal axtarış",
+  "aria_all_items": "Bütün mövqelər",
+  "aria_search_items": "Mövqeləri axtar"
 }

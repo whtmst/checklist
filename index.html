@@ -30,7 +30,7 @@
 </head>
 <body>
   <!-- Выезжающее сверху по центру напоминание о резервной копии -->
-  <div class="backup-banner" id="backupReminderBanner" role="status" aria-live="polite" aria-hidden="true">
+  <div class="backup-banner" id="backupReminderBanner" role="status" aria-live="polite" aria-hidden="true" inert>
     <div class="backup-banner-text">
       <div class="backup-banner-title" data-i18n="backup_banner_title">Time to save a backup</div>
       <div class="backup-banner-sub" data-i18n="backup_banner_sub">Your data lives locally in your browser - download a fresh .json in 1 click.</div>
@@ -38,7 +38,7 @@
     <div class="backup-banner-actions">
       <button type="button" class="btn btn-accent btn-sm" id="backupBannerSaveBtn" data-i18n="backup_banner_save">Save .json</button>
       <button type="button" class="btn btn-ghost btn-sm" id="backupBannerLaterBtn" data-i18n="backup_banner_later">Later</button>
-      <button type="button" class="modal-close backup-banner-close" id="backupBannerCloseBtn" aria-label="Close">✕</button>
+      <button type="button" class="modal-close backup-banner-close" id="backupBannerCloseBtn" data-i18n-aria-label="common_close">✕</button>
     </div>
   </div>
 
@@ -100,18 +100,18 @@
     </header>
 
     <!-- Панель вкладок (списков) -->
-    <nav class="tabs-bar" aria-label="Lists">
+    <nav class="tabs-bar" data-i18n-aria-label="aria_lists">
       <div class="tabs-pinned-left">
-        <button type="button" class="tab-chip tab-chip--all" id="allTabBtn" data-i18n-title="nav_all_title" title="All items across all tabs (unified list)" aria-label="All items">
+        <button type="button" class="tab-chip tab-chip--all" id="allTabBtn">
           <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
           <span class="tab-chip-count" id="allTabCount">0</span>
         </button>
       </div>
       <div class="tabs-divider" aria-hidden="true"></div>
       <div class="tabs-scroll-wrap">
-        <button type="button" class="tabs-scroll-btn tabs-scroll-prev hidden" id="tabsScrollLeftBtn" aria-label="Scroll tabs left">‹</button>
+        <button type="button" class="tabs-scroll-btn tabs-scroll-prev hidden" id="tabsScrollLeftBtn" data-i18n-aria-label="common_scroll_left">‹</button>
         <div class="tabs-list" id="tabsList"></div>
-        <button type="button" class="tabs-scroll-btn tabs-scroll-next hidden" id="tabsScrollRightBtn" aria-label="Scroll tabs right">›</button>
+        <button type="button" class="tabs-scroll-btn tabs-scroll-next hidden" id="tabsScrollRightBtn" data-i18n-aria-label="common_scroll_right">›</button>
       </div>
       <div class="tabs-divider" aria-hidden="true"></div>
       <div class="tabs-controls">
@@ -123,7 +123,7 @@
     </nav>
 
     <!-- Итоговая полоса: главная карточка - глобальный итог за месяц -->
-    <section class="summary-grid" aria-label="Tab summary">
+    <section class="summary-grid" data-i18n-aria-label="aria_tab_summary">
       <div class="summary-card summary-card--primary summary-card--action" id="summaryMonthlyCard" role="button" tabindex="0">
         <div class="summary-label"><span data-i18n="sum_monthly_title">MONTHLY</span> · <span class="summary-scope" data-i18n="sum_scope_all">across all tabs</span></div>
         <div class="summary-value" id="statMonthly">0 ₼</div>
@@ -150,7 +150,7 @@
           <button type="button" class="btn btn-secondary" id="addBundleBtn" data-i18n="btn_add_bundle">Add Credit</button>
         </div>
         <div class="toolbar-primary-right">
-          <button type="button" class="btn btn-ghost btn-sm btn-icon hidden" id="toggleAllCategoriesBtn" title="Collapse all categories" aria-label="Collapse or expand all categories"></button>
+          <button type="button" class="btn btn-ghost btn-sm btn-icon hidden" id="toggleAllCategoriesBtn" data-i18n-title="collapse_all"></button>
           <button type="button" class="btn btn-ghost btn-sm btn-icon" id="printListBtn" data-i18n-title="tip_print_list" title="Print list" aria-label="Print list">
             <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
           </button>
@@ -159,23 +159,23 @@
       </div>
 
       <div class="toolbar-filters">
-        <select class="select" id="sortFilter" aria-label="Sort items">
+        <select class="select" id="sortFilter" data-i18n-aria-label="aria_sort_items">
           <option value="priority" data-i18n="sort_priority">By priority</option>
           <option value="price_desc" data-i18n="sort_price_desc">Price: high to low</option>
           <option value="price_asc" data-i18n="sort_price_asc">Price: low to high</option>
           <option value="newest" data-i18n="sort_newest">Newest first</option>
           <option value="alpha" data-i18n="sort_alpha">Alphabetical (A-Z)</option>
         </select>
-        <select class="select" id="statusFilter" aria-label="Filter by status">
+        <select class="select" id="statusFilter" data-i18n-aria-label="aria_filter_status">
           <option value="all" data-i18n="filter_status_all">All statuses</option>
           <option value="unchecked" data-i18n="filter_status_unchecked">Not bought</option>
           <option value="checked" data-i18n="filter_status_checked">Bought</option>
           <option value="credit" data-i18n="filter_status_credit">Credit / installment only</option>
         </select>
-        <select class="select" id="priorityFilter" aria-label="Filter by priority">
+        <select class="select" id="priorityFilter" data-i18n-aria-label="aria_filter_priority">
           <option value="all" data-i18n="filter_prio_all">All priorities</option>
         </select>
-        <select class="select" id="storeFilter" aria-label="Filter by store">
+        <select class="select" id="storeFilter" data-i18n-aria-label="aria_filter_store">
           <option value="all" data-i18n="filter_store_all">All stores</option>
         </select>
       </div>
@@ -212,7 +212,7 @@
   </div>
 
   <!-- ВЫДВИЖНАЯ ПАНЕЛЬ ПРОСМОТРА КАРТОЧКИ ТОВАРА -->
-  <div class="drawer-backdrop" id="itemDetailDrawer" aria-hidden="true">
+  <div class="drawer-backdrop" id="itemDetailDrawer" aria-hidden="true" inert>
     <aside class="drawer-panel" role="dialog" aria-modal="true" aria-labelledby="drawerItemTitle">
       <div class="drawer-header">
         <div class="drawer-kicker" id="drawerCategoryLabel">ITEM CARD</div>
@@ -223,10 +223,10 @@
           <button type="button" class="btn btn-ghost btn-sm btn-icon" id="drawerPrintBtn" data-i18n-title="tip_print_card" title="Print item card" aria-label="Print item card">
             <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
           </button>
-          <button type="button" class="btn btn-ghost btn-sm btn-icon" id="drawerArchiveBtn" title="Archive item" aria-label="Archive item">
+          <button type="button" class="btn btn-ghost btn-sm btn-icon" id="drawerArchiveBtn" data-i18n-title="tip_archive">
             <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="5" rx="1"/><path d="M4 9v10a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9"/><path d="M10 13h4"/></svg>
           </button>
-          <button type="button" class="modal-close" id="closeDrawerBtn" aria-label="Close">✕</button>
+          <button type="button" class="modal-close" id="closeDrawerBtn" data-i18n-aria-label="common_close">✕</button>
         </div>
       </div>
 
@@ -250,8 +250,8 @@
         <div class="drawer-gallery hidden" id="drawerGallery">
           <div class="gallery-stage">
             <img id="drawerGalleryImg" class="gallery-img" alt="Item photo" referrerpolicy="no-referrer" loading="lazy">
-            <button type="button" class="gallery-nav gallery-prev hidden" id="galleryPrevBtn" aria-label="Previous photo">‹</button>
-            <button type="button" class="gallery-nav gallery-next hidden" id="galleryNextBtn" aria-label="Next photo">›</button>
+            <button type="button" class="gallery-nav gallery-prev hidden" id="galleryPrevBtn" data-i18n-aria-label="common_prev">‹</button>
+            <button type="button" class="gallery-nav gallery-next hidden" id="galleryNextBtn" data-i18n-aria-label="common_next">›</button>
           </div>
           <div class="gallery-dots hidden" id="galleryDots"></div>
         </div>
@@ -272,12 +272,12 @@
 
   <!-- МОДАЛКА: Глобальный Spotlight-поиск по всем вкладкам (Ctrl+K) -->
   <div class="modal-backdrop spotlight-backdrop" id="globalSearchModal" aria-hidden="true">
-    <div class="modal-box modal-box--xl spotlight-box" role="dialog" aria-modal="true" aria-label="Global search">
+    <div class="modal-box modal-box--xl spotlight-box" role="dialog" aria-modal="true" data-i18n-aria-label="aria_global_search">
       <div class="spotlight-input-wrap">
         <svg class="ico spotlight-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
         <input type="search" class="spotlight-input" id="globalSearchInput" placeholder="Search across all tabs, specs, stores, credits..." data-i18n-placeholder="spotlight_placeholder" autocomplete="off">
         <kbd class="spotlight-kbd">ESC</kbd>
-        <button type="button" class="modal-close" data-close-modal="globalSearchModal" aria-label="Close">✕</button>
+        <button type="button" class="modal-close" data-close-modal="globalSearchModal" data-i18n-aria-label="common_close">✕</button>
       </div>
       <div class="spotlight-chips" id="spotlightChips">
         <button type="button" class="spotlight-chip" data-chip-group="status" data-chip-val="unchecked" data-i18n="chip_unchecked">Not bought</button>
@@ -298,7 +298,7 @@
           <div class="section-kicker">GLOBAL_CREDITS // ALL_TABS</div>
           <h3 id="creditsModalTitle" data-i18n="credits_modal_title">All credits, installments & card limit</h3>
         </div>
-        <button type="button" class="modal-close" data-close-modal="creditsModal" aria-label="Close">✕</button>
+        <button type="button" class="modal-close" data-close-modal="creditsModal" data-i18n-aria-label="common_close">✕</button>
       </div>
 
       <div class="modal-form">
@@ -373,7 +373,7 @@
           <div class="section-kicker">SUBSCRIPTIONS // RECURRING</div>
           <h3 id="subscriptionsModalTitle" data-i18n="subs_title">Subscriptions</h3>
         </div>
-        <button type="button" class="modal-close" data-close-modal="subscriptionsModal" aria-label="Close">✕</button>
+        <button type="button" class="modal-close" data-close-modal="subscriptionsModal" data-i18n-aria-label="common_close">✕</button>
       </div>
       <div class="modal-form">
         <div class="credits-kpi-grid subs-kpi-grid">
@@ -417,21 +417,21 @@
             <span class="archive-count" id="archiveCounter"></span>
           </div>
         </div>
-        <button type="button" class="modal-close" data-close-modal="archiveModal" aria-label="Close">✕</button>
+        <button type="button" class="modal-close" data-close-modal="archiveModal" data-i18n-aria-label="common_close">✕</button>
       </div>
       <div class="modal-form">
         <div class="archive-tabs-bar">
           <div class="tabs-pinned-left">
-            <button type="button" class="tab-chip tab-chip--all" id="archiveAllChip" data-archive-tab="__all__" aria-label="All items">
+            <button type="button" class="tab-chip tab-chip--all" id="archiveAllChip" data-archive-tab="__all__" data-i18n-aria-label="aria_all_items">
               <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
               <span class="tab-chip-count" id="archiveAllCount">0</span>
             </button>
           </div>
           <div class="tabs-divider" aria-hidden="true"></div>
           <div class="tabs-scroll-wrap">
-            <button type="button" class="tabs-scroll-btn tabs-scroll-prev hidden" id="archiveTabsScrollLeftBtn" aria-label="Scroll tabs left">‹</button>
+            <button type="button" class="tabs-scroll-btn tabs-scroll-prev hidden" id="archiveTabsScrollLeftBtn" data-i18n-aria-label="common_scroll_left">‹</button>
             <div class="tabs-list archive-tabs-list" id="archiveTabsList"></div>
-            <button type="button" class="tabs-scroll-btn tabs-scroll-next hidden" id="archiveTabsScrollRightBtn" aria-label="Scroll tabs right">›</button>
+            <button type="button" class="tabs-scroll-btn tabs-scroll-next hidden" id="archiveTabsScrollRightBtn" data-i18n-aria-label="common_scroll_right">›</button>
           </div>
         </div>
         <div class="archive-filter-row">
@@ -457,7 +457,7 @@
     <div class="modal-box modal-box--xl" role="dialog" aria-modal="true" aria-labelledby="itemModalTitle">
       <div class="modal-header">
         <h3 id="itemModalTitle">New item</h3>
-        <button type="button" class="modal-close" data-close-modal="itemModal" aria-label="Close">✕</button>
+        <button type="button" class="modal-close" data-close-modal="itemModal" data-i18n-aria-label="common_close">✕</button>
       </div>
       <form id="itemForm" class="modal-form">
         <input type="hidden" id="itemIdInput">
@@ -573,7 +573,7 @@
     <div class="modal-box modal-box--xl" role="dialog" aria-modal="true" aria-labelledby="bundleModalTitle">
       <div class="modal-header">
         <h3 id="bundleModalTitle">Add credit / installment</h3>
-        <button type="button" class="modal-close" data-close-modal="bundleModal" aria-label="Close">✕</button>
+        <button type="button" class="modal-close" data-close-modal="bundleModal" data-i18n-aria-label="common_close">✕</button>
       </div>
       <form id="bundleForm" class="modal-form">
         <input type="hidden" id="bundleIdInput">
@@ -605,7 +605,7 @@
             <span class="mono-pill" id="bundleBaseSumLabel">Base: 0 ₼</span>
           </div>
           <div class="bundle-picker-tools">
-            <input type="search" class="input bundle-picker-search" id="bundlePickerSearch" data-i18n-placeholder="bundle_ph_search" placeholder="Search item, category, or tab..." aria-label="Search items">
+            <input type="search" class="input bundle-picker-search" id="bundlePickerSearch" data-i18n-placeholder="bundle_ph_search" placeholder="Search item, category, or tab..." data-i18n-aria-label="aria_search_items">
             <label class="checkbox-label bundle-show-all-label" data-i18n-title="tip_show_used" title="Show items already included in other credits">
               <input type="checkbox" id="bundleShowUsedCheck">
               <span data-i18n="bundle_show_used">Already in credits</span>
@@ -691,7 +691,7 @@
           <div class="section-kicker">TABS_MANAGER</div>
           <h3 id="tabsManagerTitle" data-i18n="tabs_mgr_title">Manage tabs</h3>
         </div>
-        <button type="button" class="modal-close" data-close-modal="tabsManagerModal" aria-label="Close">✕</button>
+        <button type="button" class="modal-close" data-close-modal="tabsManagerModal" data-i18n-aria-label="common_close">✕</button>
       </div>
       <div class="modal-form">
         <div class="manager-top-bar">
@@ -711,7 +711,7 @@
           <div class="section-kicker" id="categoriesManagerKicker">CATEGORIES_MANAGER</div>
           <h3 id="categoriesManagerTitle" data-i18n="cats_mgr_title">Manage categories</h3>
         </div>
-        <button type="button" class="modal-close" data-close-modal="categoriesManagerModal" aria-label="Close">✕</button>
+        <button type="button" class="modal-close" data-close-modal="categoriesManagerModal" data-i18n-aria-label="common_close">✕</button>
       </div>
       <div class="modal-form">
         <div class="manager-top-bar">
@@ -728,7 +728,7 @@
     <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="categoryModalTitle">
       <div class="modal-header">
         <h3 id="categoryModalTitle">New category</h3>
-        <button type="button" class="modal-close" data-close-modal="categoryModal" aria-label="Close">✕</button>
+        <button type="button" class="modal-close" data-close-modal="categoryModal" data-i18n-aria-label="common_close">✕</button>
       </div>
       <form id="categoryForm" class="modal-form">
         <input type="hidden" id="categoryIdInput">
@@ -766,7 +766,7 @@
     <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="tabModalTitle">
       <div class="modal-header">
         <h3 id="tabModalTitle">New tab</h3>
-        <button type="button" class="modal-close" data-close-modal="tabModal" aria-label="Close">✕</button>
+        <button type="button" class="modal-close" data-close-modal="tabModal" data-i18n-aria-label="common_close">✕</button>
       </div>
       <form id="tabForm" class="modal-form">
         <input type="hidden" id="tabIdInput">
@@ -791,7 +791,7 @@
       <div class="modal-header modal-header--tabs">
         <div class="settings-header-top">
           <h3 id="syncModalTitle" data-i18n="settings_title">Settings</h3>
-          <button type="button" class="modal-close" data-close-modal="syncModal" aria-label="Close">✕</button>
+          <button type="button" class="modal-close" data-close-modal="syncModal" data-i18n-aria-label="common_close">✕</button>
         </div>
         <div class="settings-tabs" id="settingsModalTabs" role="tablist">
           <button type="button" class="settings-tab-btn active" data-settings-tab="general" role="tab" aria-selected="true" data-i18n="settings_tab_general">General</button>
@@ -1107,7 +1107,7 @@
     <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="subscriptionModalTitle">
       <div class="modal-header">
         <h3 id="subscriptionModalTitle">New subscription</h3>
-        <button type="button" class="modal-close" data-close-modal="subscriptionModal" aria-label="Close">✕</button>
+        <button type="button" class="modal-close" data-close-modal="subscriptionModal" data-i18n-aria-label="common_close">✕</button>
       </div>
       <form id="subscriptionForm" class="modal-form">
         <input type="hidden" id="subscriptionIdInput">
@@ -1172,7 +1172,7 @@
             <span class="archive-count" id="trashCounter"></span>
           </div>
         </div>
-        <button type="button" class="modal-close" data-close-modal="trashModal" aria-label="Close">✕</button>
+        <button type="button" class="modal-close" data-close-modal="trashModal" data-i18n-aria-label="common_close">✕</button>
       </div>
       <div class="modal-form">
         <div class="archive-filter-row">
@@ -1197,7 +1197,7 @@
     <div class="modal-box modal-box--xl" role="dialog" aria-modal="true" aria-labelledby="donateModalTitle">
       <div class="modal-header">
         <h3 id="donateModalTitle" data-i18n="donate_modal_title">Support WM_CHECKLIST</h3>
-        <button type="button" class="modal-close" data-close-modal="donateModal" aria-label="Close">✕</button>
+        <button type="button" class="modal-close" data-close-modal="donateModal" data-i18n-aria-label="common_close">✕</button>
       </div>
       <div class="modal-form">
         <p class="about-story" data-i18n="about_donate_desc">WM_CHECKLIST is completely free with no ads or subscriptions. If it saves you time or money, you can thank the author here:</p>
@@ -1211,7 +1211,7 @@
     <div class="modal-box modal-box--xl" role="dialog" aria-modal="true" aria-labelledby="privacyModalTitle">
       <div class="modal-header">
         <h3 id="privacyModalTitle" data-i18n="privacy_modal_title">Privacy Policy</h3>
-        <button type="button" class="modal-close" data-close-modal="privacyModal" aria-label="Close">✕</button>
+        <button type="button" class="modal-close" data-close-modal="privacyModal" data-i18n-aria-label="common_close">✕</button>
       </div>
       <div class="modal-form legal-modal-content">
         <div class="legal-modal-updated" data-i18n="legal_updated">Last updated: December 2026</div>
@@ -1240,7 +1240,7 @@
     <div class="modal-box modal-box--xl" role="dialog" aria-modal="true" aria-labelledby="termsModalTitle">
       <div class="modal-header">
         <h3 id="termsModalTitle" data-i18n="terms_modal_title">Terms of Use</h3>
-        <button type="button" class="modal-close" data-close-modal="termsModal" aria-label="Close">✕</button>
+        <button type="button" class="modal-close" data-close-modal="termsModal" data-i18n-aria-label="common_close">✕</button>
       </div>
       <div class="modal-form legal-modal-content">
         <div class="legal-modal-updated" data-i18n="legal_updated">Last updated: December 2026</div>
@@ -1269,7 +1269,7 @@
     <div class="modal-box modal-box--xl" role="dialog" aria-modal="true" aria-labelledby="providerHelpTitle">
       <div class="modal-header">
         <h3 id="providerHelpTitle">Setup Guide</h3>
-        <button type="button" class="modal-close" data-close-modal="providerHelpModal" aria-label="Close">✕</button>
+        <button type="button" class="modal-close" data-close-modal="providerHelpModal" data-i18n-aria-label="common_close">✕</button>
       </div>
       <div class="modal-form legal-modal-content">
         <ol class="provider-guide-steps" id="providerHelpSteps"></ol>
@@ -1289,7 +1289,7 @@
     <div class="modal-box tour-box" role="dialog" aria-modal="true" aria-labelledby="tourSlideTitle">
       <div class="modal-header">
         <div class="section-kicker" id="tourSlideKicker">STEP 1 OF 4</div>
-        <button type="button" class="modal-close" id="tourCloseBtn" aria-label="Close">✕</button>
+        <button type="button" class="modal-close" id="tourCloseBtn" data-i18n-aria-label="common_close">✕</button>
       </div>
       <div class="modal-form tour-body">
         <h3 class="tour-title" id="tourSlideTitle"></h3>
@@ -1308,10 +1308,10 @@
 
   <!-- ПОЛНОЭКРАННЫЙ ПРОСМОТР ФОТО (LIGHTBOX) -->
   <div class="lightbox-backdrop" id="photoLightbox" aria-hidden="true">
-    <button type="button" class="lightbox-close" id="lightboxCloseBtn" aria-label="Close">✕</button>
-    <button type="button" class="lightbox-nav lightbox-prev hidden" id="lightboxPrevBtn" aria-label="Previous photo">‹</button>
+    <button type="button" class="lightbox-close" id="lightboxCloseBtn" data-i18n-aria-label="common_close">✕</button>
+    <button type="button" class="lightbox-nav lightbox-prev hidden" id="lightboxPrevBtn" data-i18n-aria-label="common_previous_photo">‹</button>
     <img id="lightboxImg" class="lightbox-img" alt="Item photo" referrerpolicy="no-referrer">
-    <button type="button" class="lightbox-nav lightbox-next hidden" id="lightboxNextBtn" aria-label="Next photo">›</button>
+    <button type="button" class="lightbox-nav lightbox-next hidden" id="lightboxNextBtn" data-i18n-aria-label="common_next_photo">›</button>
     <div class="lightbox-counter hidden" id="lightboxCounter"></div>
   </div>
 
