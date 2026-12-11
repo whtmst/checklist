@@ -42,7 +42,7 @@ test('деньги: русский формат по умолчанию', () => 
 test('деньги: английский формат ставит символ вперёд', () => {
   const WM = boot('en');
   WM.storage = { getCurrency: () => '$' };
-  assert.strictEqual(WM.utils.formatMoney(1234.5), '$1,234.50');
+  assert.strictEqual(WM.utils.formatMoney(1234.5), '$\u20091,234.50');
 });
 
 test('деньги: азербайджанский формат', () => {
@@ -67,14 +67,22 @@ test('время: 24 часа и 12 часов с полуночью', () => {
 test('переопределение формата важнее языка', () => {
   const WM = boot('ru');
   WM.utils.setFormatPrefs({ number: 'comma_dot', date: 'mdy_slash', time: '12h', currencyPosition: 'before' });
-  assert.strictEqual(WM.utils.formatMoney(1234.5), '₼1,234.50');
+  assert.strictEqual(WM.utils.formatMoney(1234.5), '₼\u20091,234.50');
   assert.strictEqual(WM.utils.formatDate('2026-12-09'), '12/09/2026');
+});
+
+test('деньги: префиксный символ отделяется микроотступом', () => {
+  const WM = boot('en');
+  WM.storage = { getCurrency: () => '₼' };
+  assert.strictEqual(WM.utils.formatMoney(1234.5), '₼\u20091,234.50');
+  WM.storage = { getCurrency: () => '$' };
+  assert.strictEqual(WM.utils.formatMoney(1234.5), '$\u20091,234.50');
 });
 
 test('деньги: минус стоит до символа валюты', () => {
   const WM = boot('en');
   WM.storage = { getCurrency: () => '$' };
-  assert.strictEqual(WM.utils.formatMoney(-1234.5), '-$1,234.50');
+  assert.strictEqual(WM.utils.formatMoney(-1234.5), '-$\u20091,234.50');
 });
 
 test('деньги: пустой и длинный символ валюты', () => {
@@ -89,7 +97,7 @@ test('смена языка после старта меняет формат б
   const WM = boot('ru');
   assert.strictEqual(WM.utils.formatMoney(1234.5), '1 234,50 ₼');
   WM.i18n.getLang = () => 'en';
-  assert.strictEqual(WM.utils.formatMoney(1234.5), '₼1,234.50');
+  assert.strictEqual(WM.utils.formatMoney(1234.5), '₼\u20091,234.50');
 });
 
 test('дата: пресет ГГГГ-ММ-ДД и невалидные значения', () => {

@@ -272,9 +272,9 @@
       var body = parts[0] + separators.decimal + parts[1];
       var currency = WM.utils.getCurrency();
       if (!currency) return sign + body;
-      return resolveFormat('currencyPosition') === 'after'
-        ? sign + body + ' ' + currency
-        : sign + currency + body;
+      if (resolveFormat('currencyPosition') === 'after') return sign + body + ' ' + currency;
+      // Микроотступ (тонкий пробел), чтобы префиксный символ не прилипал к числу
+      return sign + currency + '\u2009' + body;
     },
 
     getPriority: function (id) {
