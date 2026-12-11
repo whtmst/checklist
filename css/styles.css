@@ -1410,6 +1410,13 @@ a.badge-store-link:hover {
   gap: 8px;
 }
 
+/* Строка подписи, где всё содержимое прижато влево (например, подпись и инфо-иконка) */
+.form-label-row--start {
+  position: relative;
+  justify-content: flex-start;
+  gap: 5px;
+}
+
 .form-label {
   font-size: 12.5px;
   font-weight: 600;
@@ -1424,7 +1431,6 @@ a.badge-store-link:hover {
 
 /* Инфо-иконка с подсказкой: hover, тап и клавиатура через details */
 .info-tip {
-  position: relative;
   flex-shrink: 0;
 }
 
@@ -1457,7 +1463,7 @@ a.badge-store-link:hover {
 .info-tip-text {
   position: absolute;
   top: 22px;
-  right: 0;
+  left: 0;
   z-index: 30;
   width: 240px;
   padding: 8px 10px;
