@@ -223,6 +223,11 @@
       return n;
     },
 
+    /* Итог за месяц по финансам: кредиты плюс подписки, одна цифра для карточки и поповера */
+    monthlyFinanceTotal: function (creditsMonthly, subsMonthly) {
+      return Math.round((WM.utils.toNumber(creditsMonthly) + WM.utils.toNumber(subsMonthly)) * 100) / 100;
+    },
+
     getCurrency: function () {
       if (WM.storage && typeof WM.storage.getCurrency === 'function') {
         return WM.storage.getCurrency() || WM.CONFIG.CURRENCY;

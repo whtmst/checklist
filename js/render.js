@@ -249,18 +249,22 @@
     var totals = isAllMode ? WM.storage.calculateAllTabsTotals() : WM.storage.calculateTabTotals(tab);
     var fmt = WM.utils.formatMoney;
 
+    /* Месячная карточка всегда глобальная: кредиты + подписки, как в поповере */
+    var credits = WM.storage.calculateGlobalCredits();
+    var subs = WM.storage.calculateSubscriptionTotals();
+    document.getElementById('statMonthly').textContent =
+      fmt(WM.utils.monthlyFinanceTotal(credits.monthlyTotal, subs.monthly));
+    document.getElementById('statMonthlyMeta').textContent = WM.i18n.t('sum_monthly_meta', {
+      c: fmt(credits.monthlyTotal),
+      s: fmt(subs.monthly)
+    });
+
     document.getElementById('statSpent').textContent = fmt(totals.spentTotal);
     var spentParts = [WM.i18n.t('sum_checked_of', { a: totals.checkedItemsCount, b: totals.totalItemsCount })];
     if (totals.spentCash > 0 || totals.spentCredit > 0) {
       spentParts.push(WM.i18n.t('sum_cash_credit', { cash: fmt(totals.spentCash), credit: fmt(totals.spentCredit) }));
     }
     document.getElementById('statSpentMeta').textContent = spentParts.join(' · ');
-
-    document.getElementById('statMonthly').textContent = fmt(totals.monthlyCreditTotal);
-    document.getElementById('statMonthlyMeta').textContent = WM.i18n.t(
-      isAllMode ? 'sum_active_credits_all' : 'sum_active_credits_tab',
-      { n: totals.activeCreditsCount }
-    );
 
     document.getElementById('statPlanned').textContent = fmt(totals.plannedTotal);
     document.getElementById('statPlannedMeta').textContent =
@@ -292,7 +296,7 @@
     var subsEl = document.getElementById('financeSubscriptionsValue');
     if (subsEl) subsEl.textContent = perMonth(subs.monthly);
     var totalEl = document.getElementById('financeTotalValue');
-    if (totalEl) totalEl.textContent = perMonth(credits.monthlyTotal + subs.monthly);
+    if (totalEl) totalEl.textContent = perMonth(WM.utils.monthlyFinanceTotal(credits.monthlyTotal, subs.monthly));
   }
 
   function renderFilterOptions(tab, filters, isAllMode, state) {

@@ -2033,6 +2033,20 @@
       e.stopPropagation();
       toggleFinancePopover();
     });
+    // Карточка «В месяц» открывает тот же поповер; stopPropagation - чтобы клик не закрыл его сразу
+    var monthlyCard = document.getElementById('summaryMonthlyCard');
+    if (monthlyCard) {
+      monthlyCard.addEventListener('click', function (e) {
+        e.stopPropagation();
+        toggleFinancePopover();
+      });
+      monthlyCard.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          toggleFinancePopover();
+        }
+      });
+    }
     document.getElementById('financeOpenCreditsBtn').addEventListener('click', function () {
       setFinancePopoverOpen(false);
       openCreditsModal();

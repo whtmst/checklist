@@ -122,17 +122,17 @@
       </div>
     </nav>
 
-    <!-- Итоговая полоса текущей вкладки -->
+    <!-- Итоговая полоса: главная карточка - глобальный итог за месяц -->
     <section class="summary-grid" aria-label="Tab summary">
-      <div class="summary-card summary-card--primary">
+      <div class="summary-card summary-card--primary summary-card--action" id="summaryMonthlyCard" role="button" tabindex="0">
+        <div class="summary-label"><span data-i18n="sum_monthly_title">MONTHLY</span> · <span class="summary-scope" data-i18n="sum_scope_all">across all tabs</span></div>
+        <div class="summary-value" id="statMonthly">0 ₼</div>
+        <div class="summary-meta" id="statMonthlyMeta">Credits 0 ₼ · Subscriptions 0 ₼</div>
+      </div>
+      <div class="summary-card">
         <div class="summary-label" data-i18n="sum_spent">SPENT (CHECKED)</div>
         <div class="summary-value" id="statSpent">0 ₼</div>
         <div class="summary-meta" id="statSpentMeta">Checked: 0 of 0</div>
-      </div>
-      <div class="summary-card">
-        <div class="summary-label" data-i18n="sum_monthly">MONTHLY CREDITS</div>
-        <div class="summary-value" id="statMonthly">0 ₼</div>
-        <div class="summary-meta" id="statMonthlyMeta">Active credits: 0</div>
       </div>
       <div class="summary-card">
         <div class="summary-label" data-i18n="sum_planned">TOTAL PLANNED</div>
