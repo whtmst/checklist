@@ -195,6 +195,7 @@
   "bundle_label_start": "Start date",
   "bundle_label_first_payment": "First payment date (optional)",
   "bundle_first_payment_hint": "If empty, the schedule starts from the issue date.",
+  "bundle_first_payment_info": "About the first payment date",
   "bundle_label_months": "Term (mo.)",
   "bundle_label_monthly": "Payment / mo",
   "bundle_label_total": "Total amount",

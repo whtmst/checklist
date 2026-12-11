@@ -195,6 +195,7 @@
   "bundle_label_start": "Дата оформления",
   "bundle_label_first_payment": "Дата первого платежа (необязательно)",
   "bundle_first_payment_hint": "Если пусто, график считается от даты оформления.",
+  "bundle_first_payment_info": "О дате первого платежа",
   "bundle_label_months": "Срок (мес.)",
   "bundle_label_monthly": "Платёж / мес",
   "bundle_label_total": "Итоговая сумма",

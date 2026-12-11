@@ -1422,6 +1422,54 @@ a.badge-store-link:hover {
   line-height: 1.45;
 }
 
+/* Инфо-иконка с подсказкой: hover, тап и клавиатура через details */
+.info-tip {
+  position: relative;
+  flex-shrink: 0;
+}
+
+.info-tip summary {
+  list-style: none;
+  width: 16px;
+  height: 16px;
+  border: 1px solid var(--border-strong);
+  border-radius: 50%;
+  color: var(--text-muted);
+  font-size: 10.5px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  user-select: none;
+}
+
+.info-tip summary::-webkit-details-marker {
+  display: none;
+}
+
+.info-tip summary:hover,
+.info-tip[open] summary {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+.info-tip-text {
+  position: absolute;
+  top: 22px;
+  right: 0;
+  z-index: 30;
+  width: 240px;
+  padding: 8px 10px;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-sm);
+  background: var(--bg-elevated);
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.45;
+}
+
 .form-row-2 {
   display: grid;
   grid-template-columns: 1fr 1fr;
