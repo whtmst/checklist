@@ -737,6 +737,12 @@
           <input type="text" class="input" id="categoryNameInput" data-i18n-placeholder="cat_ph_name" placeholder="e.g., Gear, Lighting, Tools" required>
         </div>
 
+        <div class="form-group">
+          <label class="form-label" for="categoryBudgetInput" data-i18n="cat_label_budget">Budget (optional)</label>
+          <input type="number" class="input input-mono" id="categoryBudgetInput" min="0" step="0.01" placeholder="0">
+          <span class="form-hint" data-i18n="cat_budget_hint">Empty or 0 means no limit. The limit is set in the current currency and compared with the planned sum at base item prices, including items in credit.</span>
+        </div>
+
         <div class="transfer-box hidden" id="categoryTransferBox">
           <div class="section-kicker" data-i18n="transfer_kicker">MOVE / COPY TO ANOTHER TAB</div>
           <p class="form-hint" data-i18n="transfer_cat_hint">The category will be moved or copied along with all its items.</p>

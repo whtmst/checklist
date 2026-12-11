@@ -342,6 +342,7 @@
             id: catId,
             name: String(catRaw.name || 'Category'),
             collapsed: !!catRaw.collapsed,
+            budget: WM.utils.toNumber(catRaw.budget),
             updatedAt: catRaw.updatedAt || deletedAt
           }
         }));
@@ -394,6 +395,7 @@
               id: String(c.id),
               name: String(c.name || 'Category'),
               collapsed: !!c.collapsed,
+              budget: WM.utils.toNumber(c.budget),
               updatedAt: c.updatedAt || deletedAt
             }
           }));
@@ -525,6 +527,7 @@
                 id: String(c.id || WM.utils.uid('cat')),
                 name: String(c.name || 'Category').trim() || 'Category',
                 collapsed: !!c.collapsed,
+                budget: WM.utils.toNumber(c.budget),
                 updatedAt: c.updatedAt || fallbackTs
               };
             })
@@ -793,6 +796,7 @@
           id: c.id,
           name: c.name,
           collapsed: localCat ? !!localCat.collapsed : !!c.collapsed,
+          budget: c.budget,
           updatedAt: c.updatedAt
         };
       });
@@ -1239,6 +1243,7 @@
         id: String((chosen.payload && chosen.payload.id) || chosen.entityId),
         name: String((chosen.payload && chosen.payload.name) || o.categoryName || 'General').trim() || 'General',
         collapsed: false,
+        budget: WM.utils.toNumber(chosen.payload && chosen.payload.budget),
         updatedAt: nowIso()
       };
       tab.categories.push(restoredCat);
@@ -1252,6 +1257,7 @@
       id: WM.utils.uid('cat'),
       name: String(o.categoryName || 'General').trim() || 'General',
       collapsed: false,
+      budget: 0,
       updatedAt: nowIso()
     };
     tab.categories.push(created);
@@ -1300,6 +1306,7 @@
       id: catId,
       name: String(payload.name || 'Category').trim() || 'Category',
       collapsed: false,
+      budget: WM.utils.toNumber(payload.budget),
       updatedAt: nowIso()
     });
     removeTombstone(catId);
@@ -2171,7 +2178,7 @@
 
       tab.categories.forEach(function (c) {
         entries.push(makeTrashEntry('category', c.id,
-          { id: c.id, name: c.name, collapsed: !!c.collapsed, updatedAt: c.updatedAt },
+          { id: c.id, name: c.name, collapsed: !!c.collapsed, budget: WM.utils.toNumber(c.budget), updatedAt: c.updatedAt },
           { tabId: tab.id, categoryId: c.id, tabName: tab.name, categoryName: c.name },
           groupId, deletedAt));
       });
@@ -2199,7 +2206,7 @@
 
     addCategory: function (name) {
       var tab = getActiveTab();
-      var cat = { id: WM.utils.uid('cat'), name: name.trim() || 'New category', collapsed: false, updatedAt: nowIso() };
+      var cat = { id: WM.utils.uid('cat'), name: name.trim() || 'New category', collapsed: false, budget: 0, updatedAt: nowIso() };
       tab.categories.push(cat);
       persist(false, false);
       return cat;
@@ -2212,6 +2219,17 @@
       cat.name = name.trim() || cat.name;
       cat.updatedAt = nowIso();
       persist(false, false);
+    },
+
+    /* Необязательный лимит категории: 0 означает «лимита нет» */
+    setCategoryBudget: function (catId, amount) {
+      var tab = getActiveTab();
+      var cat = tab.categories.find(function (c) { return c.id === catId; });
+      if (!cat) return false;
+      cat.budget = WM.utils.toNumber(amount);
+      cat.updatedAt = nowIso();
+      persist(false, false);
+      return true;
     },
 
     toggleCategoryCollapse: function (catId) {
@@ -2259,7 +2277,7 @@
       var deletedAt = nowIso();
       var groupId = WM.utils.uid('trashgrp');
       var catEntry = makeTrashEntry('category', cat.id,
-        { id: cat.id, name: cat.name, collapsed: !!cat.collapsed, updatedAt: cat.updatedAt },
+        { id: cat.id, name: cat.name, collapsed: !!cat.collapsed, budget: WM.utils.toNumber(cat.budget), updatedAt: cat.updatedAt },
         { tabId: tab.id, categoryId: cat.id, tabName: tab.name, categoryName: cat.name },
         groupId, deletedAt);
       var itemEntries = items.map(function (it) {
@@ -2294,8 +2312,12 @@
       });
       var targetCat = existingDstCat;
       if (!targetCat) {
-        targetCat = { id: WM.utils.uid('cat'), name: cat.name, collapsed: false, updatedAt: nowIso() };
+        targetCat = { id: WM.utils.uid('cat'), name: cat.name, collapsed: false, budget: cat.budget, updatedAt: nowIso() };
         dstTab.categories.push(targetCat);
+      } else if (!isCopy) {
+        // При переносе категория переезжает целиком, её лимит важнее старого
+        targetCat.budget = WM.utils.toNumber(cat.budget);
+        targetCat.updatedAt = nowIso();
       }
 
       var catItems = srcTab.items.filter(function (it) { return it.categoryId === catId; });

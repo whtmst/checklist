@@ -1575,6 +1575,7 @@
     document.getElementById('categoryModalTitle').textContent = WM.i18n.t(cat ? 'cat_modal_edit' : 'cat_modal_new');
     document.getElementById('categoryIdInput').value = cat ? cat.id : '';
     document.getElementById('categoryNameInput').value = cat ? cat.name : '';
+    document.getElementById('categoryBudgetInput').value = cat && cat.budget > 0 ? cat.budget : '';
     document.getElementById('deleteCategoryBtn').classList.toggle('hidden', !cat);
     setupCategoryTransferUI(cat);
     openModal('categoryModal');
@@ -2571,6 +2572,10 @@
       var catId = document.getElementById('categoryIdInput').value;
       var targetTabId = document.getElementById('categoryTransferTabSelect').value;
       if (!catId || !targetTabId) return;
+      // Модалка закроется без submit: сохраняем уже введённый лимит до переноса
+      var budget = WM.utils.toNumber(document.getElementById('categoryBudgetInput').value);
+      var srcCat = WM.storage.getActiveTab().categories.find(function (c) { return c.id === catId; });
+      if (srcCat && budget !== srcCat.budget) WM.storage.setCategoryBudget(catId, budget);
       var ok = WM.storage.transferCategory(catId, targetTabId, mode);
       if (ok) {
         var dstTab = WM.storage.getState().tabs.find(function (t) { return t.id === targetTabId; });
@@ -2780,11 +2785,16 @@
         document.getElementById('categoryNameInput').focus();
         return;
       }
+      var budget = WM.utils.toNumber(document.getElementById('categoryBudgetInput').value);
       if (id) {
+        var cat = WM.storage.getActiveTab().categories.find(function (c) { return c.id === id; });
+        var prevBudget = cat ? cat.budget : 0;
         WM.storage.renameCategory(id, name);
+        if (budget !== prevBudget) WM.storage.setCategoryBudget(id, budget);
         showToast(WM.i18n.t('toast_cat_renamed'));
       } else {
-        WM.storage.addCategory(name);
+        var createdCat = WM.storage.addCategory(name);
+        if (budget > 0) WM.storage.setCategoryBudget(createdCat.id, budget);
         showToast(WM.i18n.t('toast_cat_created'));
       }
       closeModal('categoryModal');

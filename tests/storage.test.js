@@ -30,3 +30,80 @@ test('tabTotals не считает позицию в кредите дважд�
   assert.strictEqual(totals.plannedTotal, 120);
   assert.strictEqual(totals.plannedCredit, 120);
 });
+
+test('бюджет категории сохраняется и чистится', () => {
+  const WM = bootWM();
+  const st = WM.storage.replaceState({
+    tabs: [{ id: 't1', name: 'T', categories: [{ id: 'c1', name: 'C', budget: '500' }], items: [] }]
+  });
+  assert.strictEqual(st.tabs[0].categories[0].budget, 500);
+
+  const bad = WM.storage.replaceState({
+    tabs: [{ id: 't1', name: 'T', categories: [{ id: 'c1', name: 'C', budget: 'javascript' }], items: [] }]
+  });
+  assert.strictEqual(bad.tabs[0].categories[0].budget, 0);
+});
+
+test('бюджет категории переносится в другую вкладку', () => {
+  const WM = bootWM();
+  WM.storage.replaceState({
+    tabs: [
+      { id: 't1', name: 'A', categories: [{ id: 'c1', name: 'C', budget: 500 }], items: [] },
+      { id: 't2', name: 'B', categories: [], items: [] }
+    ]
+  });
+  const ok = WM.storage.transferCategory('c1', 't2', 'move');
+  assert.strictEqual(ok, true);
+  const dst = WM.storage.getState().tabs.find((t) => t.id === 't2');
+  assert.strictEqual(dst.categories[0].budget, 500);
+});
+
+test('слияние оставляет бюджет более новой категории', () => {
+  const WM = bootWM();
+  const older = {
+    tabs: [{ id: 't1', name: 'T', categories: [{ id: 'c1', name: 'C', budget: 100, updatedAt: '2026-01-01T00:00:00.000Z' }], items: [] }]
+  };
+  const newer = {
+    tabs: [{ id: 't1', name: 'T', categories: [{ id: 'c1', name: 'C', budget: 200, updatedAt: '2026-02-01T00:00:00.000Z' }], items: [] }]
+  };
+  const merged = WM.storage.mergeStates(older, newer);
+  assert.strictEqual(merged.tabs[0].categories[0].budget, 200);
+});
+
+test('восстановление категории из корзины возвращает бюджет', () => {
+  const WM = bootWM();
+  WM.storage.replaceState({
+    tabs: [{ id: 't1', name: 'T', categories: [{ id: 'c1', name: 'C', budget: 500 }], items: [] }]
+  });
+  WM.storage.moveCategoryToTrash('c1');
+  const entry = WM.storage.getTrash().find((e) => e.kind === 'category');
+  assert.ok(entry);
+  WM.storage.restoreTrashEntry(entry.id);
+  assert.strictEqual(WM.storage.getState().tabs[0].categories[0].budget, 500);
+});
+
+test('перенос категории перезаписывает бюджет одноимённой целевой', () => {
+  const WM = bootWM();
+  WM.storage.replaceState({
+    tabs: [
+      { id: 't1', name: 'A', categories: [{ id: 'c1', name: 'C', budget: 500 }], items: [] },
+      { id: 't2', name: 'B', categories: [{ id: 'c2', name: 'C', budget: 200 }], items: [] }
+    ]
+  });
+  WM.storage.transferCategory('c1', 't2', 'move');
+  const dst = WM.storage.getState().tabs.find((t) => t.id === 't2');
+  assert.strictEqual(dst.categories[0].budget, 500);
+});
+
+test('копирование категории не трогает бюджет одноимённой целевой', () => {
+  const WM = bootWM();
+  WM.storage.replaceState({
+    tabs: [
+      { id: 't1', name: 'A', categories: [{ id: 'c1', name: 'C', budget: 500 }], items: [] },
+      { id: 't2', name: 'B', categories: [{ id: 'c2', name: 'C', budget: 200 }], items: [] }
+    ]
+  });
+  WM.storage.transferCategory('c1', 't2', 'copy');
+  const dst = WM.storage.getState().tabs.find((t) => t.id === 't2');
+  assert.strictEqual(dst.categories[0].budget, 200);
+});

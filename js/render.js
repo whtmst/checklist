@@ -438,6 +438,30 @@
       var right = el('div', 'category-header-right');
       right.appendChild(el('span', 'category-sum', fmt(catSum)));
 
+      // Необязательный лимит категории: 0 означает «лимита нет»
+      var budget = WM.utils.toNumber(cat.budget);
+      if (budget > 0) {
+        var over = catSum > budget;
+        var pct = Math.min(100, Math.round((catSum / budget) * 100));
+        var budgetWrap = el('div', 'cat-budget' + (over ? ' is-over' : ''));
+        budgetWrap.appendChild(el('span', 'cat-budget-text', fmt(catSum) + ' / ' + fmt(budget)));
+        var track = el('div', 'cat-budget-track');
+        track.setAttribute('role', 'progressbar');
+        track.setAttribute('aria-valuemin', '0');
+        track.setAttribute('aria-valuemax', String(budget));
+        track.setAttribute('aria-valuenow', String(Math.min(catSum, budget)));
+        track.setAttribute('aria-valuetext', fmt(catSum) + ' / ' + fmt(budget));
+        track.setAttribute('aria-label', WM.i18n.t('cat_budget_aria', { name: cat.name }));
+        var fill = el('div', 'cat-budget-fill');
+        fill.style.width = pct + '%';
+        track.appendChild(fill);
+        budgetWrap.appendChild(track);
+        if (over) {
+          budgetWrap.appendChild(el('span', 'cat-budget-over', WM.i18n.t('cat_budget_over', { v: fmt(catSum - budget) })));
+        }
+        right.appendChild(budgetWrap);
+      }
+
       header.appendChild(left);
       header.appendChild(right);
       block.appendChild(header);
