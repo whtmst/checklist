@@ -125,3 +125,28 @@ test('копирование категории не трогает бюджет
   const dst = WM.storage.getState().tabs.find((t) => t.id === 't2');
   assert.strictEqual(dst.categories[0].budget, 200);
 });
+
+test('архивная позиция не попадает в итоги сводки', () => {
+  const WM = bootWM();
+  const st = WM.storage.replaceState({
+    tabs: [{ id: 't1', name: 'T', categories: [{ id: 'c1', name: 'C' }], items: [
+      { id: 'i1', categoryId: 'c1', title: 'Archived', price: 100, archived: true },
+      { id: 'i2', categoryId: 'c1', title: 'Live', price: 100 }
+    ] }],
+    creditBundles: [{ id: 'b1', type: 'installment', itemIds: ['i1', 'i2'], months: 10, monthlyPayment: 25, totalAmount: 250, checked: true }]
+  });
+  const tabTotals = WM.storage.calculateTabTotals(st.tabs[0]);
+  assert.strictEqual(tabTotals.totalItemsCount, 1);
+  assert.strictEqual(tabTotals.plannedCredit, 125);
+
+  const allTotals = WM.storage.calculateAllTabsTotals();
+  assert.strictEqual(allTotals.totalItemsCount, 1);
+  assert.strictEqual(allTotals.plannedCredit, 125);
+
+  WM.storage.replaceState({
+    tabs: [{ id: 't1', name: 'T', categories: [], items: [{ id: 'i1', title: 'Archived', price: 100, archived: true }] }],
+    creditBundles: [{ id: 'b1', type: 'installment', itemIds: ['i1'], months: 10, monthlyPayment: 12, totalAmount: 120, checked: true }]
+  });
+  assert.strictEqual(WM.storage.calculateTabTotals(WM.storage.getState().tabs[0]).plannedCredit, 0);
+  assert.strictEqual(WM.storage.calculateAllTabsTotals().plannedCredit, 0);
+});

@@ -1496,6 +1496,7 @@
     var totalItemsCount = 0;
     var checkedItemsCount = 0;
 
+    var allItemsById = {};
     var bundledItemSet = {};
     state.creditBundles.forEach(function (b) {
       b.itemIds.forEach(function (id) { bundledItemSet[id] = b.id; });
@@ -1503,6 +1504,7 @@
 
     state.tabs.forEach(function (tab) {
       tab.items.forEach(function (it) {
+        allItemsById[it.id] = it;
         if (it.archived) return;
         totalItemsCount++;
         if (it.checked) checkedItemsCount++;
@@ -1517,16 +1519,36 @@
     });
 
     state.creditBundles.forEach(function (b) {
-      plannedTotal += b.totalAmount;
-      plannedCredit += b.totalAmount;
+      // Доля кредита считается только по неархивным позициям
+      var baseSum = 0;
+      var liveSum = 0;
+      var allCount = 0;
+      var liveCount = 0;
+      b.itemIds.forEach(function (id) {
+        var it = allItemsById[id];
+        if (!it) return;
+        allCount++;
+        baseSum += it.price;
+        if (!it.archived) {
+          liveCount++;
+          liveSum += it.price;
+        }
+      });
+      var share = baseSum > 0 ? (liveSum / baseSum) : (allCount > 0 ? (liveCount / allCount) : 0);
+      if (share <= 0) return;
+
+      var shareTotal = WM.utils.toNumber(b.totalAmount * share);
+      var shareMonthly = WM.utils.toNumber(b.monthlyPayment * share);
+      plannedTotal += shareTotal;
+      plannedCredit += shareTotal;
       if (b.checked || b.paidOff) {
-        spentTotal += b.totalAmount;
-        spentCredit += b.totalAmount;
+        spentTotal += shareTotal;
+        spentCredit += shareTotal;
       }
       if (b.checked && !b.paidOff) {
         activeCreditsCount++;
         if (b.type !== 'grace') {
-          monthlyCreditTotal += b.monthlyPayment;
+          monthlyCreditTotal += shareMonthly;
         }
       }
     });
@@ -1629,8 +1651,8 @@
 
     var tabItemSet = {};
     tab.items.forEach(function (it) {
-      tabItemSet[it.id] = it;
       if (it.archived) return;
+      tabItemSet[it.id] = it;
       totalItemsCount++;
       if (it.checked) checkedItemsCount++;
     });
