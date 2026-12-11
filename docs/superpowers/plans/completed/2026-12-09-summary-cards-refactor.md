@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-> **Статус:** рефакторинг. Первая версия выполнена в `417e0be`, семантика карточек пересматривается заново. Ниже описан исходный вариант 1; план будет обновлён после нового решения.
+> **Статус:** неактуален. Составлен новый план: [`../2026-12-11-summary-strip-two-cards.md`](../2026-12-11-summary-strip-two-cards.md). Этот файл оставлен как история первой версии и исходного рефакторинга.
 
 **Goal:** Верхняя полоса сводки перестаёт дублировать поповер «Финансы»: одна главная цифра «В месяц» (кредиты + подписки), рядом «Отмечено» и «Запланировано».
 
