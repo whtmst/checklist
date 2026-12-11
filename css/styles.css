@@ -496,12 +496,12 @@ body.modal-open {
   flex-shrink: 0;
 }
 
-/* Итоговая полоса (3 отдельные карточки, без наезжания) */
+/* Итоговая полоса: две компактные карточки */
 .summary-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
-  padding: 16px 18px;
+  grid-template-columns: 1fr;
+  gap: 8px;
+  padding: 8px 18px;
   border-bottom: 1px solid var(--border-subtle);
 }
 
@@ -509,10 +509,10 @@ body.modal-open {
   background-color: var(--bg-surface);
   border: 1px solid var(--border-default);
   border-radius: var(--radius-md);
-  padding: 13px 15px;
+  padding: 7px 12px;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 2px;
   min-width: 0;
 }
 
@@ -531,37 +531,55 @@ body.modal-open {
   outline-offset: 2px;
 }
 
-.summary-scope {
-  font-weight: 400;
-}
-
 .summary-label {
   font-family: var(--font-mono);
   font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.05em;
+  line-height: 1.2;
   color: var(--text-muted);
 }
 
 .summary-value {
   font-family: var(--font-mono);
-  font-size: clamp(20px, 2.8vw, 26px);
+  font-size: clamp(20px, 2.6vw, 26px);
   font-weight: 600;
   color: var(--text-primary);
-  line-height: 1.2;
+  line-height: 1.15;
   word-break: break-word;
+}
+
+.summary-value.is-negative {
+  color: var(--danger);
 }
 
 .summary-meta {
   font-size: 12.5px;
   color: var(--text-secondary);
-  line-height: 1.35;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-/* Главная карточка шире остальных на десктопе */
+.summary-progress-track {
+  height: 3px;
+  margin-top: 4px;
+  border-radius: 2px;
+  background: var(--bg-elevated);
+  overflow: hidden;
+}
+
+.summary-progress-fill {
+  height: 100%;
+  background: var(--ok);
+  border-radius: 2px;
+}
+
+/* Две карточки рядом на десктопе: денежная шире */
 @media (min-width: 761px) {
   .summary-grid {
-    grid-template-columns: 1.4fr 1fr 1fr;
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
   }
 }
 
@@ -1767,15 +1785,6 @@ a.badge-store-link:hover {
 
   .btn-label-desktop {
     display: none;
-  }
-
-  .summary-grid {
-    grid-template-columns: 1fr 1fr;
-    gap: 8px;
-  }
-
-  .summary-card--primary {
-    grid-column: 1 / -1;
   }
 
   .toolbar-filters {

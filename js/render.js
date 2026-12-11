@@ -262,26 +262,32 @@
     var totals = isAllMode ? WM.storage.calculateAllTabsTotals() : WM.storage.calculateTabTotals(tab);
     var fmt = WM.utils.formatMoney;
 
-    /* Месячная карточка всегда глобальная: кредиты + подписки, как в поповере */
-    var credits = WM.storage.calculateGlobalCredits();
-    var subs = WM.storage.calculateSubscriptionTotals();
-    document.getElementById('statMonthly').textContent =
-      fmt(WM.utils.monthlyFinanceTotal(credits.monthlyTotal, subs.monthly));
-    document.getElementById('statMonthlyMeta').textContent = WM.i18n.t('sum_monthly_meta', {
-      c: fmt(credits.monthlyTotal),
-      s: fmt(subs.monthly)
-    });
+    /* Карточка «На месяц»: глобальные обязательства и остаток дохода */
+    var income = WM.utils.toNumber(state.monthlyIncome);
+    var money = WM.storage.calculateIncomeLoad();
 
-    document.getElementById('statSpent').textContent = fmt(totals.spentTotal);
-    var spentParts = [WM.i18n.t('sum_checked_of', { a: totals.checkedItemsCount, b: totals.totalItemsCount })];
-    if (totals.spentCash > 0 || totals.spentCredit > 0) {
-      spentParts.push(WM.i18n.t('sum_cash_credit', { cash: fmt(totals.spentCash), credit: fmt(totals.spentCredit) }));
-    }
-    document.getElementById('statSpentMeta').textContent = spentParts.join(' · ');
+    var monthlyValue = document.getElementById('statMonthly');
+    document.getElementById('statMonthlyTitle').textContent =
+      WM.i18n.t(money.hasIncome ? 'sum_free_title' : 'sum_obligations_title');
+    monthlyValue.textContent = fmt(money.hasIncome ? money.left : money.obligations);
+    monthlyValue.classList.toggle('is-negative', money.hasIncome && money.left < 0);
+    document.getElementById('statMonthlyMeta').textContent = money.hasIncome
+      ? WM.i18n.t('sum_free_meta', { i: fmt(income) })
+      : WM.i18n.t('sum_income_hint');
 
-    document.getElementById('statPlanned').textContent = fmt(totals.plannedTotal);
-    document.getElementById('statPlannedMeta').textContent =
-      WM.i18n.t('sum_cash_credit', { cash: fmt(totals.plannedCash), credit: fmt(totals.plannedCredit) });
+    /* Прогресс списка: отмечено из всех и оплачено из плана в текущей области */
+    var totalCount = totals.totalItemsCount || 0;
+    var checkedCount = totals.checkedItemsCount || 0;
+    var pct = totalCount > 0 ? Math.round((checkedCount / totalCount) * 100) : 0;
+    var scopeLabel = isAllMode ? WM.i18n.t('sum_scope_all') : tab.name;
+
+    document.getElementById('statProgressTitle').textContent =
+      WM.i18n.t('sum_progress_title', { scope: scopeLabel });
+    document.getElementById('statProgress').textContent =
+      WM.i18n.t('sum_progress_count', { a: checkedCount, b: totalCount });
+    document.getElementById('statProgressFill').style.width = pct + '%';
+    document.getElementById('statProgressMeta').textContent =
+      WM.i18n.t('sum_progress_meta', { spent: fmt(totals.spentTotal), planned: fmt(totals.plannedTotal) });
 
     document.getElementById('footerStats').textContent = isAllMode
       ? WM.i18n.t('footer_all_tabs', { t: state.tabs.length, i: totals.totalItemsCount })

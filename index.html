@@ -128,22 +128,18 @@
       </div>
     </nav>
 
-    <!-- Итоговая полоса: главная карточка - глобальный итог за месяц -->
+    <!-- Итоговая полоса: две карточки - месячный остаток и прогресс списка -->
     <section class="summary-grid" data-i18n-aria-label="aria_tab_summary">
       <div class="summary-card summary-card--primary summary-card--action" id="summaryMonthlyCard" role="button" tabindex="0">
-        <div class="summary-label"><span data-i18n="sum_monthly_title">MONTHLY</span> · <span class="summary-scope" data-i18n="sum_scope_all">across all tabs</span></div>
-        <div class="summary-value" id="statMonthly">0 ₼</div>
-        <div class="summary-meta" id="statMonthlyMeta">Credits 0 ₼ · Subscriptions 0 ₼</div>
+        <div class="summary-label" id="statMonthlyTitle"></div>
+        <div class="summary-value" id="statMonthly"></div>
+        <div class="summary-meta" id="statMonthlyMeta"></div>
       </div>
       <div class="summary-card">
-        <div class="summary-label" data-i18n="sum_spent">SPENT (CHECKED)</div>
-        <div class="summary-value" id="statSpent">0 ₼</div>
-        <div class="summary-meta" id="statSpentMeta">Checked: 0 of 0</div>
-      </div>
-      <div class="summary-card">
-        <div class="summary-label" data-i18n="sum_planned">TOTAL PLANNED</div>
-        <div class="summary-value" id="statPlanned">0 ₼</div>
-        <div class="summary-meta" id="statPlannedMeta">Cash: 0 ₼ · Credit: 0 ₼</div>
+        <div class="summary-label" id="statProgressTitle"></div>
+        <div class="summary-value" id="statProgress"></div>
+        <div class="summary-progress-track" aria-hidden="true"><div class="summary-progress-fill" id="statProgressFill"></div></div>
+        <div class="summary-meta" id="statProgressMeta"></div>
       </div>
     </section>
 
