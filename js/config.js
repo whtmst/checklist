@@ -182,6 +182,14 @@
     return prefs[kind] === 'auto' ? base[kind] : prefs[kind];
   }
 
+  /* Разделители чисел по активному пресету: одни для денег и для процентов */
+  function getNumberSeparators() {
+    var preset = resolveFormat('number');
+    if (preset === 'comma_dot') return { group: ',', decimal: '.' };
+    if (preset === 'dot_comma') return { group: '.', decimal: ',' };
+    return { group: ' ', decimal: ',' };
+  }
+
   /* Дата через k месяцев от base: день подрезается по последнему дню месяца */
   function addMonthsClamped(base, k) {
     var target = new Date(base.getFullYear(), base.getMonth() + k, 1);
@@ -206,6 +214,7 @@
     setFormatPrefs: setFormatPrefs,
     getActiveLocale: getActiveLocale,
     getLocaleFormatDefaults: getLocaleFormatDefaults,
+    getNumberSeparators: getNumberSeparators,
 
     /* Защита от XSS: разрешаем только безопасные http:// и https:// ссылки */
     sanitizeUrl: function (rawUrl) {
@@ -258,11 +267,9 @@
       var rounded = Math.round((Number(amount) || 0) * 100) / 100;
       var sign = rounded < 0 ? '-' : '';
       var parts = Math.abs(rounded).toFixed(2).split('.');
-      var numberPreset = resolveFormat('number');
-      var groupSep = numberPreset === 'comma_dot' ? ',' : (numberPreset === 'dot_comma' ? '.' : ' ');
-      var decimalSep = numberPreset === 'comma_dot' ? '.' : ',';
-      parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, groupSep);
-      var body = parts[0] + decimalSep + parts[1];
+      var separators = getNumberSeparators();
+      parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, separators.group);
+      var body = parts[0] + separators.decimal + parts[1];
       var currency = WM.utils.getCurrency();
       if (!currency) return sign + body;
       return resolveFormat('currencyPosition') === 'after'

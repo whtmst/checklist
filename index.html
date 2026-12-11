@@ -83,6 +83,12 @@
               <span data-i18n="finance_total">Total per month</span>
               <span class="finance-total-value" id="financeTotalValue">0 ₼/mo</span>
             </div>
+            <div class="finance-income-row">
+              <span class="finance-row-label" data-i18n="finance_income">Income / mo</span>
+              <span class="finance-row-value" id="financeIncomeValue">0 ₼</span>
+              <button type="button" class="icon-action" id="editIncomeBtn" data-i18n-title="finance_edit_income" title="Edit income" aria-label="Edit income">✎</button>
+            </div>
+            <div class="finance-income-load" id="financeIncomeLoad"></div>
           </div>
         </div>
         <button type="button" class="btn btn-ghost btn-icon" id="quickSyncBtn" data-i18n-title="nav_sync_title" title="Sync with cloud" aria-label="Sync">
@@ -315,19 +321,6 @@
               <div class="credit-progress-fill" id="cardLimitFill" style="width: 0%;"></div>
             </div>
           </div>
-
-          <div class="card-limit-box">
-            <div class="form-group">
-              <label class="form-label" for="monthlyIncomeInput"><span data-i18n="credits_income_label">Income / mo</span> (<span class="js-currency-symbol">₼</span>, <span data-i18n="credits_ref_suffix">reference</span>)</label>
-              <input type="number" class="input input-mono" id="monthlyIncomeInput" min="0" step="1" data-i18n-placeholder="credits_ph_income" placeholder="e.g., 820">
-            </div>
-            <div class="card-limit-stats" id="monthlyIncomeStats">
-              <span class="form-hint">Enter monthly income to see credit load percentage.</span>
-            </div>
-            <div class="credit-progress-track hidden" id="monthlyIncomeTrack">
-              <div class="credit-progress-fill" id="monthlyIncomeFill" style="width: 0%;"></div>
-            </div>
-          </div>
         </div>
 
         <div class="credits-kpi-grid">
@@ -362,6 +355,26 @@
 
         <div class="global-credits-list" id="globalCreditsList"></div>
       </div>
+    </div>
+  </div>
+
+  <!-- МОДАЛКА: Доход в месяц (нагрузка на бюджет) -->
+  <div class="modal-backdrop" id="incomeModal" aria-hidden="true">
+    <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="incomeModalTitle">
+      <div class="modal-header">
+        <h3 id="incomeModalTitle" data-i18n="finance_income">Income / mo</h3>
+        <button type="button" class="modal-close" data-close-modal="incomeModal" data-i18n-aria-label="common_close">✕</button>
+      </div>
+      <form id="incomeForm" class="modal-form">
+        <div class="form-group">
+          <label class="form-label" for="incomeInput" data-i18n="finance_income">Income / mo</label>
+          <input type="number" class="input input-mono" id="incomeInput" min="0" step="0.01" placeholder="0">
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-ghost" data-close-modal="incomeModal" data-i18n="btn_cancel">Cancel</button>
+          <button type="submit" class="btn btn-accent" data-i18n="btn_save">Save</button>
+        </div>
+      </form>
     </div>
   </div>
 

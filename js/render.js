@@ -297,7 +297,7 @@
     }
   }
 
-  /* Суммы поповера «Финансы» в шапке: кредиты, подписки и общий итог за месяц */
+  /* Суммы поповера «Финансы» в шапке: кредиты, подписки, общий итог и нагрузка дохода */
   function renderFinancePopover() {
     var credits = WM.storage.calculateGlobalCredits();
     var subs = WM.storage.calculateSubscriptionTotals();
@@ -310,6 +310,18 @@
     if (subsEl) subsEl.textContent = perMonth(subs.monthly);
     var totalEl = document.getElementById('financeTotalValue');
     if (totalEl) totalEl.textContent = perMonth(WM.utils.monthlyFinanceTotal(credits.monthlyTotal, subs.monthly));
+
+    var load = WM.storage.calculateIncomeLoad();
+    var incomeEl = document.getElementById('financeIncomeValue');
+    if (incomeEl) incomeEl.textContent = fmt(load.income);
+    var loadEl = document.getElementById('financeIncomeLoad');
+    if (loadEl) {
+      loadEl.textContent = load.hasIncome
+        ? WM.i18n.t('finance_load_line', { p: String(load.loadPct).replace('.', WM.utils.getNumberSeparators().decimal), left: fmt(load.left) })
+        : WM.i18n.t('finance_load_empty');
+      loadEl.classList.toggle('bundle-danger', load.hasIncome && load.left < 0);
+      loadEl.classList.toggle('bundle-ok', load.hasIncome && load.left >= 0);
+    }
   }
 
   function renderFilterOptions(tab, filters, isAllMode, state) {
@@ -829,30 +841,6 @@
     } else {
       limitStats.appendChild(el('span', 'form-hint', WM.i18n.t('credits_limit_hint')));
       limitTrack.classList.add('hidden');
-    }
-
-    // Справочный доход / мес и нагрузка кредитов
-    var incomeInput = document.getElementById('monthlyIncomeInput');
-    if (incomeInput && document.activeElement !== incomeInput) {
-      incomeInput.value = data.monthlyIncome > 0 ? data.monthlyIncome : '';
-    }
-    var incomeStats = document.getElementById('monthlyIncomeStats');
-    var incomeTrack = document.getElementById('monthlyIncomeTrack');
-    var incomeFill = document.getElementById('monthlyIncomeFill');
-    if (incomeStats) {
-      incomeStats.innerHTML = '';
-      if (data.monthlyIncome > 0) {
-        incomeStats.appendChild(createMetricSpan(WM.i18n.t('credits_load'), String(data.incomeLoadPct).replace('.', ',') + '%'));
-        var remSpan = el('span', data.incomeAfterCredits < 0 ? 'bundle-danger' : 'bundle-ok');
-        remSpan.textContent = WM.i18n.t('credits_remaining_income', { v: fmt(data.incomeAfterCredits) });
-        incomeStats.appendChild(remSpan);
-        incomeTrack.classList.remove('hidden');
-        incomeFill.style.width = Math.min(100, Math.max(0, data.incomeLoadPct)) + '%';
-        incomeFill.className = 'credit-progress-fill' + (data.incomeAfterCredits < 0 ? ' over' : '');
-      } else {
-        incomeStats.appendChild(el('span', 'form-hint', WM.i18n.t('credits_income_hint')));
-        incomeTrack.classList.add('hidden');
-      }
     }
 
     document.getElementById('globalCreditMonthly').textContent = fmt(data.monthlyTotal);

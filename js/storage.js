@@ -1760,9 +1760,6 @@
     var limitPct = limit > 0 ? Math.min(100, Math.max(0, Math.round((remainingDebt / limit) * 100))) : 0;
 
     var monthlySum = WM.utils.toNumber(monthlyTotal);
-    var income = WM.utils.toNumber(state.monthlyIncome);
-    var incomeAfterCredits = income > 0 ? Math.round((income - monthlySum) * 100) / 100 : 0;
-    var incomeLoadPct = income > 0 ? Math.round((monthlySum / income) * 1000) / 10 : 0;
 
     return {
       records: records,
@@ -1774,10 +1771,24 @@
       totalDebtRemaining: remainingDebt,
       cardLimit: limit,
       cardAvailable: cardAvailable,
-      limitPct: limitPct,
-      monthlyIncome: income,
-      incomeAfterCredits: incomeAfterCredits,
-      incomeLoadPct: incomeLoadPct
+      limitPct: limitPct
+    };
+  }
+
+  /* Общая нагрузка на доход: кредиты плюс подписки, без двойного счёта */
+  function calculateIncomeLoad() {
+    var credits = calculateGlobalCredits();
+    var subs = calculateSubscriptionTotals();
+    var income = WM.utils.toNumber(state.monthlyIncome);
+    var obligations = WM.utils.monthlyFinanceTotal(credits.monthlyTotal, subs.monthly);
+    // toNumber обрезает минус, поэтому остаток округляем напрямую: он бывает отрицательным
+    var left = Math.round((income - obligations) * 100) / 100;
+    return {
+      income: income,
+      obligations: obligations,
+      loadPct: income > 0 ? Math.round((obligations / income) * 1000) / 10 : 0,
+      left: left,
+      hasIncome: income > 0
     };
   }
 
@@ -1817,6 +1828,7 @@
     calculateAllTabsTotals: calculateAllTabsTotals,
     calculateGlobalCredits: calculateGlobalCredits,
     calculateSubscriptionTotals: calculateSubscriptionTotals,
+    calculateIncomeLoad: calculateIncomeLoad,
 
     getPrefs: function () {
       if (!state.prefs) state.prefs = createDefaultPrefs();

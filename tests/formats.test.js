@@ -107,3 +107,12 @@ test('setFormatPrefs игнорирует неизвестные и пустые
   assert.strictEqual(WM.utils.getFormatPrefs().date, 'auto');
   assert.strictEqual(WM.utils.getFormatPrefs().time, '12h');
 });
+
+test('разделители чисел следуют выбранному формату', () => {
+  const WM = boot('ru');
+  assert.deepStrictEqual(WM.utils.getNumberSeparators(), { group: ' ', decimal: ',' });
+  WM.i18n.getLang = () => 'en';
+  assert.deepStrictEqual(WM.utils.getNumberSeparators(), { group: ',', decimal: '.' });
+  WM.utils.setFormatPrefs({ number: 'dot_comma' });
+  assert.deepStrictEqual(WM.utils.getNumberSeparators(), { group: '.', decimal: ',' });
+});

@@ -2129,6 +2129,21 @@
       setFinancePopoverOpen(false);
     });
 
+    document.getElementById('editIncomeBtn').addEventListener('click', function () {
+      setFinancePopoverOpen(false);
+      var input = document.getElementById('incomeInput');
+      var income = WM.storage.calculateIncomeLoad().income;
+      input.value = income > 0 ? income : '';
+      openModal('incomeModal');
+    });
+
+    document.getElementById('incomeForm').addEventListener('submit', function (e) {
+      e.preventDefault();
+      WM.storage.setMonthlyIncome(document.getElementById('incomeInput').value);
+      closeModal('incomeModal');
+      refreshUI();
+    });
+
     document.getElementById('addSubscriptionBtn').addEventListener('click', function () {
       openSubscriptionModal(null);
     });
@@ -2148,11 +2163,6 @@
 
     document.getElementById('cardLimitInput').addEventListener('input', function (e) {
       WM.storage.setCardLimit(e.target.value);
-      WM.render.renderGlobalCreditsModal(creditsTypeFilter, getCommonHandlers());
-    });
-
-    document.getElementById('monthlyIncomeInput').addEventListener('input', function (e) {
-      WM.storage.setMonthlyIncome(e.target.value);
       WM.render.renderGlobalCreditsModal(creditsTypeFilter, getCommonHandlers());
     });
 
