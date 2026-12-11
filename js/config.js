@@ -182,6 +182,24 @@
     return prefs[kind] === 'auto' ? base[kind] : prefs[kind];
   }
 
+  /* Дата через k месяцев от base: день подрезается по последнему дню месяца */
+  function addMonthsClamped(base, k) {
+    var target = new Date(base.getFullYear(), base.getMonth() + k, 1);
+    var lastDay = new Date(target.getFullYear(), target.getMonth() + 1, 0).getDate();
+    return new Date(target.getFullYear(), target.getMonth(), Math.min(base.getDate(), lastDay));
+  }
+
+  /* Разбор YYYY-MM-DD на части: null для невалидной строки */
+  function parseIsoDateParts(dateStr) {
+    var parts = String(dateStr || '').split('-');
+    if (parts.length !== 3) return null;
+    var y = parseInt(parts[0], 10);
+    var mo = parseInt(parts[1], 10) - 1;
+    var d = parseInt(parts[2], 10);
+    if (isNaN(y) || isNaN(mo) || isNaN(d)) return null;
+    return { y: y, mo: mo, d: d };
+  }
+
   WM.utils = {
     FORMAT_KEY: FORMAT_KEY,
     getFormatPrefs: readFormatPrefs,
@@ -320,33 +338,54 @@
     },
 
     /* График обычного кредита / рассрочки / Ninja */
-    calcCreditSchedule: function (startDateStr, months, monthlyPayment, totalAmount) {
+    calcCreditSchedule: function (startDateStr, months, monthlyPayment, totalAmount, firstPaymentDateStr) {
       var m = parseInt(months, 10) || 0;
-      if (!startDateStr || m <= 0) return null;
+      if (m <= 0) return null;
 
-      var parts = String(startDateStr).split('-');
-      if (parts.length !== 3) return null;
+      // Первый платёж задан: график и прошедшие месяцы считаются от него
+      var fp = parseIsoDateParts(firstPaymentDateStr);
+      var firstPayment = fp ? new Date(fp.y, fp.mo, fp.d) : null;
 
-      var y = parseInt(parts[0], 10);
-      var mo = parseInt(parts[1], 10) - 1;
-      var d = parseInt(parts[2], 10);
-      if (isNaN(y) || isNaN(mo) || isNaN(d)) return null;
+      // Дата оформления не обязательна, если известна дата первого платежа
+      if (!startDateStr) {
+        if (!firstPayment) return null;
+        startDateStr = firstPaymentDateStr;
+      }
+
+      var sp = parseIsoDateParts(startDateStr);
+      if (!sp) return null;
+
+      var y = sp.y;
+      var mo = sp.mo;
+      var d = sp.d;
 
       var start = new Date(y, mo, d);
-      var end = new Date(y, mo + m, d);
-      if (end.getDate() !== d) {
-        end = new Date(y, mo + m + 1, 0);
-      }
 
       var now = new Date();
       var today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
 
-      var elapsed = (today.getFullYear() - start.getFullYear()) * 12 + (today.getMonth() - start.getMonth());
-      if (today.getDate() < start.getDate()) {
-        elapsed -= 1;
+      var end;
+      var elapsed;
+      if (firstPayment) {
+        end = addMonthsClamped(firstPayment, m - 1);
+        // Платёж сегодня ещё не считается прошедшим
+        elapsed = 0;
+        for (var k = 0; k < m; k++) {
+          if (addMonthsClamped(firstPayment, k) < today) elapsed++;
+        }
+      } else {
+        end = new Date(y, mo + m, d);
+        if (end.getDate() !== d) {
+          end = new Date(y, mo + m + 1, 0);
+        }
+
+        elapsed = (today.getFullYear() - start.getFullYear()) * 12 + (today.getMonth() - start.getMonth());
+        if (today.getDate() < start.getDate()) {
+          elapsed -= 1;
+        }
+        if (elapsed < 0) elapsed = 0;
+        if (elapsed > m) elapsed = m;
       }
-      if (elapsed < 0) elapsed = 0;
-      if (elapsed > m) elapsed = m;
 
       var remaining = m - elapsed;
       var paidPct = Math.round((elapsed / m) * 100);
@@ -371,6 +410,25 @@
         paidPct: paidPct,
         isFinished: remaining === 0
       };
+    },
+
+    /* Ближайшая дата платежа не раньше сегодня; '' если график закончился */
+    nextCreditPaymentDate: function (firstPaymentDateStr, months) {
+      var m = parseInt(months, 10) || 0;
+      if (!firstPaymentDateStr || m <= 0) return '';
+      var fp = parseIsoDateParts(firstPaymentDateStr);
+      if (!fp) return '';
+      var first = new Date(fp.y, fp.mo, fp.d);
+      var now = new Date();
+      var today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      var pad = function (n) { return n < 10 ? '0' + n : String(n); };
+      for (var k = 0; k < m; k++) {
+        var dt = addMonthsClamped(first, k);
+        if (dt >= today) {
+          return dt.getFullYear() + '-' + pad(dt.getMonth() + 1) + '-' + pad(dt.getDate());
+        }
+      }
+      return '';
     },
 
     /* Статус льготного периода (сколько дней до даты возврата) */

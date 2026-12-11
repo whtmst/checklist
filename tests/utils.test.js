@@ -29,3 +29,17 @@ test('monthlyFinanceTotal складывает кредиты и подписк�
   assert.strictEqual(WM.utils.monthlyFinanceTotal(0, 0), 0);
   assert.strictEqual(WM.utils.monthlyFinanceTotal('abc', 10), 10);
 });
+
+test('nextCreditPaymentDate: ближайший платёж не раньше сегодня', () => {
+  const WM = bootWM();
+  const pad = (n) => String(n).padStart(2, '0');
+  const now = new Date();
+  const todayIso = now.getFullYear() + '-' + pad(now.getMonth() + 1) + '-' + pad(now.getDate());
+  // Платёж сегодня ещё не прошедший - возвращается сегодняшняя дата
+  assert.strictEqual(WM.utils.nextCreditPaymentDate(todayIso, 12), todayIso);
+  assert.strictEqual(WM.utils.nextCreditPaymentDate('', 12), '');
+  assert.strictEqual(WM.utils.nextCreditPaymentDate('2020-01-01', 12), '');
+  const future = new Date(); future.setMonth(future.getMonth() + 2);
+  const futureIso = future.toISOString().slice(0, 10);
+  assert.strictEqual(WM.utils.nextCreditPaymentDate(futureIso, 12), futureIso);
+});

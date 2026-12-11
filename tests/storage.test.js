@@ -82,6 +82,24 @@ test('восстановление категории из корзины воз
   assert.strictEqual(WM.storage.getState().tabs[0].categories[0].budget, 500);
 });
 
+test('sanitizeState отбрасывает несуществующие даты и оставляет високосные', () => {
+  const WM = bootWM();
+  const st = WM.storage.replaceState({
+    tabs: [{ id: 't1', name: 'T', categories: [], items: [{ id: 'i1', title: 'X' }] }],
+    creditBundles: [{ id: 'b1', type: 'installment', itemIds: ['i1'], startDate: '2026-02-31', firstPaymentDate: '2026-13-01' }],
+    subscriptions: [{ id: 's1', name: 'S', amount: 1, period: 'month', nextDate: '2026-04-31' }]
+  });
+  assert.strictEqual(st.creditBundles[0].startDate, '');
+  assert.strictEqual(st.creditBundles[0].firstPaymentDate, '');
+  assert.strictEqual(st.subscriptions[0].nextDate, '');
+
+  const ok = WM.storage.replaceState({
+    tabs: [{ id: 't1', name: 'T', categories: [], items: [{ id: 'i1', title: 'X' }] }],
+    creditBundles: [{ id: 'b1', type: 'installment', itemIds: ['i1'], startDate: '2028-02-29' }]
+  });
+  assert.strictEqual(ok.creditBundles[0].startDate, '2028-02-29');
+});
+
 test('перенос категории перезаписывает бюджет одноимённой целевой', () => {
   const WM = bootWM();
   WM.storage.replaceState({

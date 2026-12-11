@@ -878,8 +878,8 @@
     updateBundleCalcHints();
   }
 
-  function buildScheduleHint(startDate, months, monthly) {
-    var sched = WM.utils.calcCreditSchedule(startDate, months, monthly);
+  function buildScheduleHint(startDate, months, monthly, firstPaymentDate) {
+    var sched = WM.utils.calcCreditSchedule(startDate, months, monthly, 0, firstPaymentDate);
     if (!sched) return '';
     if (sched.isFinished) return WM.i18n.t('bundle_hint_finished', { end: sched.endFormatted });
     return WM.i18n.t('bundle_hint_sched', { end: sched.endFormatted, rem: sched.remainingMonths, tot: sched.totalMonths });
@@ -909,6 +909,7 @@
 
     var total = WM.utils.toNumber(document.getElementById('bundleTotalInput').value);
     var startDate = document.getElementById('bundleStartDateInput').value;
+    var firstPaymentDate = document.getElementById('bundleFirstPaymentInput').value;
     var months = document.getElementById('bundleMonthsInput').value;
     var monthly = document.getElementById('bundleMonthlyInput').value;
 
@@ -919,7 +920,7 @@
       else if (diff === 0) lines.push(WM.i18n.t('bundle_hint_no_overpay'));
       else lines.push(WM.i18n.t('bundle_hint_below', { diff: WM.utils.formatMoney(Math.abs(diff)) }));
     }
-    var schedLine = buildScheduleHint(startDate, months, monthly);
+    var schedLine = buildScheduleHint(startDate, months, monthly, firstPaymentDate);
     if (schedLine) lines.push(schedLine);
 
     note.textContent = lines.length > 0
@@ -1291,6 +1292,7 @@
     typeSelect.value = initialTypeVal;
     document.getElementById('bundleCustomTypeInput').value = (bundle && initialTypeVal === 'custom') ? (bundle.customType || '') : '';
     document.getElementById('bundleStartDateInput').value = bundle && bundle.startDate ? bundle.startDate : '';
+    document.getElementById('bundleFirstPaymentInput').value = bundle && bundle.firstPaymentDate ? bundle.firstPaymentDate : '';
     document.getElementById('bundleMonthsInput').value = bundle && bundle.months ? bundle.months : '';
     document.getElementById('bundleMonthlyInput').value = bundle ? bundle.monthlyPayment : '';
     document.getElementById('bundleTotalInput').value = bundle ? bundle.totalAmount : '';
@@ -2539,7 +2541,7 @@
     });
 
     document.getElementById('bundleTypeSelect').addEventListener('change', syncBundleCreditTypeUI);
-    ['bundleTotalInput', 'bundleMonthsInput', 'bundleMonthlyInput', 'bundleStartDateInput', 'bundleDueDateInput', 'bundleGraceTotalInput'].forEach(function (id) {
+    ['bundleTotalInput', 'bundleMonthsInput', 'bundleMonthlyInput', 'bundleStartDateInput', 'bundleFirstPaymentInput', 'bundleDueDateInput', 'bundleGraceTotalInput'].forEach(function (id) {
       document.getElementById(id).addEventListener('input', function () { if (id === 'bundleMonthsInput' && document.getElementById('bundleTypeSelect').value === 'ninja') { selectedNinjaTerm = null; renderNinjaPresetChips(); } updateBundleCalcHints(); });
     });
 
@@ -2692,6 +2694,7 @@
         customType: customTypeVal,
         itemIds: itemIds,
         startDate: isGrace ? '' : document.getElementById('bundleStartDateInput').value,
+        firstPaymentDate: isGrace ? '' : document.getElementById('bundleFirstPaymentInput').value,
         months: isGrace ? 0 : document.getElementById('bundleMonthsInput').value,
         monthlyPayment: isGrace ? 0 : document.getElementById('bundleMonthlyInput').value,
         totalAmount: totalVal,

@@ -27,7 +27,7 @@ A responsive offline checklist, purchase tracker and ledger for installments, cr
 ## Features
 
 - **Tabs, categories and a combined "All" view**: group purchases by project, switch to one list of every item with global sorting, filters, moving/copying between tabs and a summary that never double-counts credits.
-- **Credits, installments (0% taksit), Ninja and grace period**: monthly load, overpayment, card limit, payment schedule and the exact amount left to pay. Ninja rates are configured per term (3/6/12/18/22 months), custom credit types are supported, and repaid credits have their own "Repaid" filter.
+- **Credits, installments (0% taksit), Ninja and grace period**: monthly load, overpayment, card limit, payment schedule and the exact amount left to pay. An optional first payment date drives the schedule when the first payment lands in a later month. Ninja rates are configured per term (3/6/12/18/22 months), custom credit types are supported, and repaid credits have their own "Repaid" filter.
 - **Subscriptions and "Finance"**: track recurring subscriptions (month, year) with a monthly and yearly equivalent, KPIs, an active filter, an overdue badge and deletion through the trash. The top "Finance" button shows credit, subscription and total monthly sums with a jump to the matching window.
 - **Tuned to you**: currency presets and a custom symbol, store and subscription management (rename, hide, delete), hiding built-in credit types and creating your own, card limit and monthly income with credit load calculation.
 - **Quick search (Spotlight `Ctrl+K` / `/`)**: instant search across all tabs with filter chips (`Not bought`, `Bought`, `In credit`, `Cash`).

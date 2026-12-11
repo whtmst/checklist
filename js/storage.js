@@ -210,9 +210,16 @@
     };
   }
 
+  /* Дата YYYY-MM-DD, которая реально существует в календаре */
   function sanitizeDate(val) {
     var s = String(val || '').trim();
-    return /^\d{4}-\d{2}-\d{2}$/.test(s) ? s : '';
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return '';
+    var y = parseInt(s.slice(0, 4), 10);
+    var mo = parseInt(s.slice(5, 7), 10);
+    var d = parseInt(s.slice(8, 10), 10);
+    var probe = new Date(y, mo - 1, d);
+    if (probe.getFullYear() !== y || probe.getMonth() !== mo - 1 || probe.getDate() !== d) return '';
+    return s;
   }
 
   function sanitizeImages(arr) {
@@ -461,6 +468,7 @@
       monthlyPayment: WM.utils.toNumber(b.monthlyPayment),
       totalAmount: WM.utils.toNumber(b.totalAmount),
       startDate: sanitizeDate(b.startDate),
+      firstPaymentDate: sanitizeDate(b.firstPaymentDate),
       dueDate: sanitizeDate(b.dueDate),
       checked: !!b.checked,
       paidOff: !!b.paidOff,
@@ -1701,7 +1709,7 @@
     state.creditBundles.forEach(function (b) {
       var details = getBundleDetails(b);
       var overpay = Math.round((b.totalAmount - details.baseSum) * 100) / 100;
-      var sched = b.type !== 'grace' ? WM.utils.calcCreditSchedule(b.startDate, b.months, b.monthlyPayment, b.totalAmount) : null;
+      var sched = b.type !== 'grace' ? WM.utils.calcCreditSchedule(b.startDate, b.months, b.monthlyPayment, b.totalAmount, b.firstPaymentDate) : null;
       var grace = b.type === 'grace' ? WM.utils.calcGraceStatus(b.dueDate) : null;
       var isPaidOff = !!b.paidOff;
       var remaining = isPaidOff ? 0 : (sched ? sched.remainingAmount : b.totalAmount);
@@ -1724,6 +1732,7 @@
         months: b.months,
         monthlyPayment: b.type === 'grace' ? 0 : b.monthlyPayment,
         startDate: b.startDate,
+        firstPaymentDate: b.firstPaymentDate,
         dueDate: b.dueDate,
         schedule: sched,
         graceStatus: grace,
@@ -2565,6 +2574,7 @@
           monthlyPayment: 0,
           totalAmount: 0,
           startDate: '',
+          firstPaymentDate: '',
           dueDate: '',
           checked: true,
           paidOff: false,
@@ -2588,6 +2598,7 @@
       bundle.monthlyPayment = bundle.type === 'grace' ? 0 : WM.utils.toNumber(payload.monthlyPayment);
       bundle.totalAmount = WM.utils.toNumber(payload.totalAmount);
       bundle.startDate = sanitizeDate(payload.startDate);
+      bundle.firstPaymentDate = sanitizeDate(payload.firstPaymentDate);
       bundle.dueDate = sanitizeDate(payload.dueDate);
       bundle.checked = !!payload.checked;
       bundle.updatedAt = ts;

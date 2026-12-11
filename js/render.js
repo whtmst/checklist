@@ -191,7 +191,7 @@
       return;
     }
 
-    var sched = WM.utils.calcCreditSchedule(opts.startDate, opts.months, opts.monthlyPayment, opts.totalAmount);
+    var sched = WM.utils.calcCreditSchedule(opts.startDate, opts.months, opts.monthlyPayment, opts.totalAmount, opts.firstPaymentDate);
     if (!sched) return;
 
     var wrap = el('div', 'credit-progress-wrap');
@@ -205,6 +205,13 @@
         remText += ' (~' + WM.utils.formatMoney(sched.remainingAmount) + ')';
       }
       wrap.appendChild(createMetricSpan(WM.i18n.t('drawer_remaining_payments'), remText));
+      // Следующий платёж показываем только по активному кредиту с заданной датой первого платежа
+      if (opts.checked && opts.firstPaymentDate) {
+        var nextPayment = WM.utils.nextCreditPaymentDate(opts.firstPaymentDate, opts.months);
+        if (nextPayment) {
+          wrap.appendChild(createMetricSpan(WM.i18n.t('credit_next_payment'), WM.utils.formatDate(nextPayment)));
+        }
+      }
     }
 
     var track = el('div', 'credit-progress-track');
