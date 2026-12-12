@@ -2082,6 +2082,15 @@ a.badge-store-link:hover {
   .input-with-btn .btn {
     width: 100%;
   }
+
+  /* Иконка внутри поля остаётся компактной и стоит справа */
+  .input-with-btn--inline {
+    flex-direction: row;
+  }
+
+  .input-with-btn--inline .btn {
+    width: auto;
+  }
 }
 
 /* ==========================================================================
