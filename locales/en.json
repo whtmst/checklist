@@ -462,6 +462,7 @@
   "share_copied": "Link copied",
   "share_too_long": "The link is over 1900 characters and may not send in a messenger.",
   "share_length_hint": "The link carries the whole list inside it, so it grows with items, notes and photos. A comfortable limit is 1900 characters: that fits in a messenger message. If the link is longer, send the .json file.",
+  "share_link_hidden": "The link is too long to send reliably in a messenger, so it is hidden. Download the .json and send it as a file.",
   "share_download": "Download .json",
   "share_empty": "Nothing to share in this tab yet",
   "share_privacy_warning": "Anyone with the link will see the list. Send the password separately.",

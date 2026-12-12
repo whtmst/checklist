@@ -3391,13 +3391,19 @@
       shareLastToken = token;
       shareLastSnapshot = snapshot;
       var url = location.href.split('#')[0] + (password ? '#share-enc=' : '#share=') + token;
-      var overSoft = url.length > 1900;
-      var overHard = url.length > 8000;
+      var level = WM.utils.shareLengthLevel(url.length);
+      var overSoft = level !== 'ok';
+      var overHard = level === 'blocked';
 
       document.getElementById('shareUrlInput').value = overHard ? '' : url;
       document.getElementById('shareUrlRow').classList.toggle('hidden', overHard);
       document.getElementById('shareCopyBtn').classList.toggle('hidden', overHard);
-      document.getElementById('shareLength').textContent = url.length + ' / 1900';
+      var lenEl = document.getElementById('shareLength');
+      lenEl.textContent = url.length + ' / 1900';
+      lenEl.classList.toggle('is-over', overSoft && !overHard);
+      lenEl.classList.toggle('is-blocked', overHard);
+      var tooLongText = document.getElementById('shareTooLongText');
+      if (tooLongText) tooLongText.textContent = WM.i18n.t(overHard ? 'share_link_hidden' : 'share_too_long');
       document.getElementById('shareTooLong').classList.toggle('hidden', !overSoft);
       document.getElementById('shareResult').classList.remove('hidden');
       btn.disabled = false;

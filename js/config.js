@@ -280,6 +280,14 @@
       return Math.round((WM.utils.toNumber(creditsMonthly) + WM.utils.toNumber(subsMonthly)) * 100) / 100;
     },
 
+    /* Уровень длины share-ссылки: до 1900 - ок, до 8000 - предупреждение, дальше - блок */
+    shareLengthLevel: function (length) {
+      var n = Number(length) || 0;
+      if (n > 8000) return 'blocked';
+      if (n > 1900) return 'over';
+      return 'ok';
+    },
+
     getCurrency: function () {
       if (WM.storage && typeof WM.storage.getCurrency === 'function') {
         return WM.storage.getCurrency() || WM.CONFIG.CURRENCY;

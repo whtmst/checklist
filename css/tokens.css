@@ -48,8 +48,10 @@
   --ok-soft: rgba(52, 168, 118, 0.14);
   --warn: #D49B38;
   --warn-soft: rgba(212, 155, 56, 0.14);
+  --warn-text: #D49B38;
   --danger: #D9534F;
   --danger-soft: rgba(217, 83, 79, 0.14);
+  --danger-text: #F07A6E;
 
   /* Цвета 5 приоритетов */
   --prio-1-bg: rgba(200, 75, 49, 0.20);
@@ -109,8 +111,10 @@
   --ok-soft: rgba(31, 122, 83, 0.12);
   --warn: #A87314;
   --warn-soft: rgba(168, 115, 20, 0.12);
+  --warn-text: #825E07;
   --danger: #B8322E;
   --danger-soft: rgba(184, 50, 46, 0.10);
+  --danger-text: #B8322E;
 
   --prio-1-bg: rgba(200, 75, 49, 0.12);
   --prio-1-fg: #A8351E;

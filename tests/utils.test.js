@@ -52,3 +52,11 @@ test('donutLengths: доли не выходят за окружность, су
   assert.ok(Math.abs(lens.reduce((s, v) => s + v, 0) - 100) < 1e-9);
   assert.deepStrictEqual(WM.utils.donutLengths([0, 5], 100), [0, 100]);
 });
+
+test('shareLengthLevel: пороги 1900 и 8000', () => {
+  const WM = bootWM();
+  assert.strictEqual(WM.utils.shareLengthLevel(1900), 'ok');
+  assert.strictEqual(WM.utils.shareLengthLevel(1901), 'over');
+  assert.strictEqual(WM.utils.shareLengthLevel(8000), 'over');
+  assert.strictEqual(WM.utils.shareLengthLevel(8001), 'blocked');
+});
