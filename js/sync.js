@@ -834,24 +834,47 @@
     setPendingChanges(true);
 
     if (typeof navigator !== 'undefined' && navigator.onLine === false) {
-      if (onStatusChange) onStatusChange('pending', 'OFFLINE // SAVED');
+      if (onStatusChange) {
+        onStatusChange('pending', WM.i18n.t('sync_status_line', {
+          a: WM.i18n.t('sync_status_offline'),
+          b: WM.i18n.t('sync_status_saved')
+        }));
+      }
       return;
     }
 
-    if (onStatusChange) onStatusChange('pending', 'SYNC // WAIT...');
+    if (onStatusChange) {
+      onStatusChange('pending', WM.i18n.t('sync_status_line', {
+        a: 'SYNC',
+        b: WM.i18n.t('sync_status_wait')
+      }));
+    }
     clearTimeout(autoSyncTimer);
     autoSyncTimer = setTimeout(async function () {
       autoSyncTimer = null;
       try {
         await pushToCloud(true);
         if (onStatusChange) {
-          onStatusChange('ok', getProviderBadge() + ' // ' + WM.utils.formatTime(settings.lastSyncAt));
+          onStatusChange('ok', WM.i18n.t('sync_status_line', {
+            a: getProviderBadge(),
+            b: WM.utils.formatTime(settings.lastSyncAt)
+          }));
         }
       } catch (err) {
         if (typeof navigator !== 'undefined' && navigator.onLine === false) {
-          if (onStatusChange) onStatusChange('pending', 'OFFLINE // SAVED');
+          if (onStatusChange) {
+            onStatusChange('pending', WM.i18n.t('sync_status_line', {
+              a: WM.i18n.t('sync_status_offline'),
+              b: WM.i18n.t('sync_status_saved')
+            }));
+          }
         } else {
-          if (onStatusChange) onStatusChange('error', 'SYNC // ERROR');
+          if (onStatusChange) {
+            onStatusChange('error', WM.i18n.t('sync_status_line', {
+              a: 'SYNC',
+              b: WM.i18n.t('sync_status_error')
+            }));
+          }
         }
       }
     }, WM.CONFIG.AUTO_SYNC_DELAY_MS);

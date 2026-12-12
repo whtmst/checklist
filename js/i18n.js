@@ -85,7 +85,12 @@
     document.title = t('app_title');
     document.querySelectorAll('[data-i18n]').forEach(function (el) {
       var key = el.getAttribute('data-i18n');
-      if (key) el.textContent = t(key);
+      if (!key) return;
+      // data-i18n-n называет ключ WM.CONFIG, значение которого подставляется как {n}
+      var params = null;
+      var nKey = el.getAttribute('data-i18n-n');
+      if (nKey && WM.CONFIG && WM.CONFIG[nKey] !== undefined) params = { n: WM.CONFIG[nKey] };
+      el.textContent = t(key, params);
     });
     document.querySelectorAll('[data-i18n-placeholder]').forEach(function (el) {
       var key = el.getAttribute('data-i18n-placeholder');

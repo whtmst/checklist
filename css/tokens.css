@@ -46,12 +46,22 @@
   /* Семантические статусы */
   --ok: #34A876;
   --ok-soft: rgba(52, 168, 118, 0.14);
+  --ok-border: rgba(52, 168, 118, 0.42);
   --warn: #D49B38;
   --warn-soft: rgba(212, 155, 56, 0.14);
+  --warn-border: rgba(212, 155, 56, 0.38);
   --warn-text: #D49B38;
   --danger: #D9534F;
   --danger-soft: rgba(217, 83, 79, 0.14);
+  --danger-border: rgba(217, 83, 79, 0.4);
   --danger-text: #F07A6E;
+
+  /* Кнопка предупреждения: значения перенесены из styles.css без изменений */
+  --btn-warning-bg: rgba(234, 179, 8, 0.14);
+  --btn-warning-border: rgba(234, 179, 8, 0.48);
+  --btn-warning-text: #f5b942;
+  --btn-warning-bg-hover: rgba(234, 179, 8, 0.24);
+  --btn-warning-border-hover: #f5b942;
 
   /* Цвета 5 приоритетов */
   --prio-1-bg: rgba(200, 75, 49, 0.20);
@@ -115,6 +125,12 @@
   --danger: #B8322E;
   --danger-soft: rgba(184, 50, 46, 0.10);
   --danger-text: #B8322E;
+
+  --btn-warning-bg: rgba(217, 119, 6, 0.10);
+  --btn-warning-border: rgba(217, 119, 6, 0.45);
+  --btn-warning-text: #b45309;
+  --btn-warning-bg-hover: rgba(217, 119, 6, 0.18);
+  --btn-warning-border-hover: #b45309;
 
   --prio-1-bg: rgba(200, 75, 49, 0.12);
   --prio-1-fg: #A8351E;

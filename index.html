@@ -302,7 +302,7 @@
     <div class="modal-box modal-box--xl" role="dialog" aria-modal="true" aria-labelledby="creditsModalTitle">
       <div class="modal-header">
         <div>
-          <div class="section-kicker">GLOBAL_CREDITS // ALL_TABS</div>
+          <div class="section-kicker" data-i18n="credits_kicker">GLOBAL_CREDITS // ALL_TABS</div>
           <h3 id="creditsModalTitle" data-i18n="credits_modal_title">All credits, installments & card limit</h3>
         </div>
         <button type="button" class="modal-close" data-close-modal="creditsModal" data-i18n-aria-label="common_close">✕</button>
@@ -384,7 +384,7 @@
     <div class="modal-box modal-box--xl" role="dialog" aria-modal="true" aria-labelledby="subscriptionsModalTitle">
       <div class="modal-header">
         <div>
-          <div class="section-kicker">SUBSCRIPTIONS // RECURRING</div>
+          <div class="section-kicker" data-i18n="subs_kicker">SUBSCRIPTIONS // RECURRING</div>
           <h3 id="subscriptionsModalTitle" data-i18n="subs_title">Subscriptions</h3>
         </div>
         <button type="button" class="modal-close" data-close-modal="subscriptionsModal" data-i18n-aria-label="common_close">✕</button>
@@ -425,7 +425,7 @@
     <div class="modal-box modal-box--xl" role="dialog" aria-modal="true" aria-labelledby="analyticsModalTitle">
       <div class="modal-header">
         <div>
-          <div class="section-kicker">ANALYTICS // SPENDING</div>
+          <div class="section-kicker" data-i18n="analytics_kicker">ANALYTICS // SPENDING</div>
           <h3 id="analyticsModalTitle" data-i18n="analytics_title">Analytics</h3>
         </div>
         <button type="button" class="modal-close" data-close-modal="analyticsModal" data-i18n-aria-label="common_close">✕</button>
@@ -463,14 +463,14 @@
     <div class="modal-box modal-box--xl" role="dialog" aria-modal="true" aria-labelledby="shareModalTitle">
       <div class="modal-header">
         <div>
-          <div class="section-kicker">SHARE // READ_ONLY</div>
+          <div class="section-kicker" data-i18n="share_kicker">SHARE // READ_ONLY</div>
           <h3 id="shareModalTitle" data-i18n="share_title">Share list</h3>
         </div>
         <button type="button" class="modal-close" data-close-modal="shareModal" data-i18n-aria-label="common_close">✕</button>
       </div>
       <div class="modal-form">
         <p class="form-hint" data-i18n="share_select_hint">Choose categories and items to share.</p>
-        <p class="form-hint" data-i18n="share_truncation_hint">Long notes are trimmed to 500 characters.</p>
+        <p class="form-hint" data-i18n="share_truncation_hint" data-i18n-n="SHARE_NOTE_LIMIT">Long notes are trimmed to 500 characters.</p>
         <div class="share-tree" id="shareTree"></div>
         <div class="share-summary" id="shareSummary"></div>
 
@@ -499,7 +499,7 @@
           </div>
           <p class="form-hint share-length-hint" id="shareLengthHint">The link carries the whole list inside it.</p>
           <div class="share-too-long hidden" id="shareTooLong">
-            <span id="shareTooLongText" data-i18n="share_too_long">The link is long and may not send in a messenger.</span>
+            <span id="shareTooLongText" data-i18n="share_too_long" data-i18n-n="SHARE_SOFT_LIMIT">The link is long and may not send in a messenger.</span>
             <button type="button" class="btn btn-secondary btn-sm" id="shareDownloadBtn" data-i18n="share_download">Download .json</button>
           </div>
         </div>
@@ -517,7 +517,7 @@
     <div class="modal-box modal-box--xl" role="dialog" aria-modal="true" aria-labelledby="sharePreviewTitle">
       <div class="modal-header">
         <div>
-          <div class="section-kicker">IMPORT // SHARED_LIST</div>
+          <div class="section-kicker" data-i18n="share_import_kicker">IMPORT // SHARED_LIST</div>
           <h3 id="sharePreviewTitle" data-i18n="share_preview_title">Shared list</h3>
         </div>
         <button type="button" class="modal-close" data-close-modal="sharePreviewModal" data-i18n-aria-label="common_close">✕</button>
@@ -583,7 +583,7 @@
     <div class="modal-box modal-box--xl" role="dialog" aria-modal="true" aria-labelledby="archiveModalTitle">
       <div class="modal-header">
         <div class="archive-title-wrap">
-          <div class="section-kicker">ARCHIVE // ALL_TABS</div>
+          <div class="section-kicker" data-i18n="archive_kicker">ARCHIVE // ALL_TABS</div>
           <div class="archive-title-row">
             <h3 id="archiveModalTitle" data-i18n="archive_title">Archive</h3>
             <span class="archive-count" id="archiveCounter"></span>
@@ -677,14 +677,14 @@
         </div>
 
         <div class="form-group">
-          <label class="form-label" for="itemImageInput1" data-i18n="item_label_photos">Product photos (image URLs, up to 3)</label>
+          <label class="form-label" for="itemImageInput1" data-i18n="item_label_photos" data-i18n-n="MAX_PHOTOS">Product photos (image URLs, up to 3)</label>
           <div class="photo-inputs-stack" id="itemPhotoInputs">
             <div class="photo-upload-bar hidden" id="itemPhotoUploadBar">
               <label class="btn btn-secondary btn-sm file-upload-btn" id="itemPhotoUploadLabel">
                 <span data-i18n="photo_upload_btn">Upload photo (WebP)</span>
                 <input type="file" id="itemPhotoFileInput" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,image/gif" multiple hidden>
               </label>
-              <span class="photo-upload-hint" id="itemPhotoUploadHint" data-i18n="photo_upload_hint">Up to 3 · auto-resized to 1280px WebP, EXIF/GPS stripped</span>
+              <span class="photo-upload-hint" id="itemPhotoUploadHint" data-i18n="photo_upload_hint" data-i18n-n="MAX_PHOTOS">Up to 3 · auto-resized to 1280px WebP, EXIF/GPS stripped</span>
             </div>
             <div class="photo-upload-notice hidden" id="itemPhotoUploadNotice" data-i18n="photo_upload_need_dbx">Device photo uploads require connecting Dropbox in Settings → Sync.</div>
             <div class="photo-thumbs-row hidden" id="itemPhotoThumbs"></div>
@@ -873,7 +873,7 @@
     <div class="modal-box modal-box--wide" role="dialog" aria-modal="true" aria-labelledby="tabsManagerTitle">
       <div class="modal-header">
         <div>
-          <div class="section-kicker">TABS_MANAGER</div>
+          <div class="section-kicker" data-i18n="tabs_manager_kicker">TABS_MANAGER</div>
           <h3 id="tabsManagerTitle" data-i18n="tabs_mgr_title">Manage tabs</h3>
         </div>
         <button type="button" class="modal-close" data-close-modal="tabsManagerModal" data-i18n-aria-label="common_close">✕</button>
@@ -893,7 +893,7 @@
     <div class="modal-box modal-box--wide" role="dialog" aria-modal="true" aria-labelledby="categoriesManagerTitle">
       <div class="modal-header">
         <div>
-          <div class="section-kicker" id="categoriesManagerKicker">CATEGORIES_MANAGER</div>
+          <div class="section-kicker" id="categoriesManagerKicker" data-i18n="categories_manager_kicker">CATEGORIES_MANAGER</div>
           <h3 id="categoriesManagerTitle" data-i18n="cats_mgr_title">Manage categories</h3>
         </div>
         <button type="button" class="modal-close" data-close-modal="categoriesManagerModal" data-i18n-aria-label="common_close">✕</button>
@@ -1048,12 +1048,7 @@
           <div class="form-row-2" style="margin-top: 10px;">
             <div class="form-group">
               <label class="form-label" for="backupReminderSelect" data-i18n="gen_backup_label">Remind to export .json</label>
-              <select class="select" id="backupReminderSelect">
-                <option value="0" data-i18n="gen_backup_off">Off</option>
-                <option value="7" data-i18n="gen_backup_7">Every 7 days</option>
-                <option value="14" data-i18n="gen_backup_14">Every 14 days</option>
-                <option value="30" data-i18n="gen_backup_30">Every 30 days</option>
-              </select>
+              <select class="select" id="backupReminderSelect"></select>
               <p class="form-hint" data-i18n="gen_backup_hint">Shows a gentle top banner with a 1-click JSON export when it is time to back up.</p>
             </div>
           </div>
@@ -1206,7 +1201,7 @@
           <!-- ПАНЕЛЬ: DROPBOX APP FOLDER -->
           <div class="provider-panel hidden" id="syncPanelDropbox">
             <div class="section-kicker" data-i18n="sync_dbx_kicker">DROPBOX APP FOLDER (2 GB + WEBP PHOTOS)</div>
-            <p class="form-hint" data-i18n="sync_dbx_hint">Isolated /Apps/WM_CHECKLIST folder. OAuth 2.0 PKCE sign-in with permanent refresh token - no passwords, no backend. Supports uploading up to 3 photos per item.</p>
+            <p class="form-hint" data-i18n="sync_dbx_hint" data-i18n-n="MAX_PHOTOS">Isolated /Apps/WM_CHECKLIST folder. OAuth 2.0 PKCE sign-in with permanent refresh token - no passwords, no backend. Supports uploading up to 3 photos per item.</p>
             <div class="dropbox-account-row">
               <span class="dropbox-account-status" id="dbxAccountStatus"></span>
               <div class="dropbox-account-actions">
@@ -1357,7 +1352,7 @@
     <div class="modal-box modal-box--xl" role="dialog" aria-modal="true" aria-labelledby="trashModalTitle">
       <div class="modal-header">
         <div class="archive-title-wrap">
-          <div class="section-kicker">TRASH // ALL_TABS</div>
+          <div class="section-kicker" data-i18n="trash_all_tabs_kicker">TRASH // ALL_TABS</div>
           <div class="archive-title-row">
             <h3 id="trashModalTitle" data-i18n="trash_title">Trash</h3>
             <span class="archive-count" id="trashCounter"></span>

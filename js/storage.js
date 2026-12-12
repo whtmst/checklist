@@ -8,6 +8,10 @@
   var TOMBSTONE_TTL_MS = 90 * 24 * 60 * 60 * 1000; // 90 дней
   var TRASH_RETENTION_DAYS = [7, 14, 30, 90, 180, 365];
   var TRASH_RETENTION_DEFAULT = 30;
+  var BACKUP_REMINDER_DAYS = [0, 7, 14, 30];
+  var BACKUP_REMINDER_DEFAULT = 14;
+  /* Ключи локалей для вариантов напоминания; неизвестное значение получает gen_backup_every */
+  var BACKUP_REMINDER_LABEL_KEYS = { 0: 'gen_backup_off', 7: 'gen_backup_7', 14: 'gen_backup_14', 30: 'gen_backup_30' };
   var DAY_MS = 24 * 60 * 60 * 1000;
   var TRASH_PURGED_TTL_MS = Math.max.apply(null, TRASH_RETENTION_DAYS) * DAY_MS + TOMBSTONE_TTL_MS;
 
@@ -25,18 +29,15 @@
   }
 
   function createDefaultStores() {
-    return [
-      { id: 'st_local', name: 'Local market', hidden: false, builtin: true },
-      { id: 'st_birmarket', name: 'Birmarket', hidden: false, builtin: true },
-      { id: 'st_temu', name: 'Temu', hidden: false, builtin: true },
-      { id: 'st_ozon', name: 'Ozon', hidden: false, builtin: true }
-    ];
+    return WM.CONFIG.STORES.map(function (name) {
+      return { id: WM.utils.uid('st'), name: name, hidden: false, builtin: true };
+    });
   }
 
   function createDefaultNinjaRates() {
-    var src = WM.CONFIG.DEFAULT_NINJA_RATES || { 3: 6, 6: 10, 12: 17, 18: 24, 22: 28 };
+    var src = WM.CONFIG.DEFAULT_NINJA_RATES;
     var out = {};
-    (WM.CONFIG.NINJA_TERMS || [3, 6, 12, 18, 22]).forEach(function (m) {
+    WM.CONFIG.NINJA_TERMS.forEach(function (m) {
       out[m] = src[m];
     });
     return out;
@@ -46,7 +47,7 @@
     var def = createDefaultNinjaRates();
     var r = (raw && typeof raw === 'object') ? raw : {};
     var out = {};
-    (WM.CONFIG.NINJA_TERMS || [3, 6, 12, 18, 22]).forEach(function (m) {
+    WM.CONFIG.NINJA_TERMS.forEach(function (m) {
       var val = parseFloat(r[m]);
       out[m] = (isFinite(val) && val >= 0 && val <= 500) ? (Math.round(val * 100) / 100) : def[m];
     });
@@ -56,7 +57,7 @@
   function createDefaultPrefs() {
     return {
       currency: WM.CONFIG.CURRENCY || '₼',
-      backupReminderDays: 14,
+      backupReminderDays: BACKUP_REMINDER_DEFAULT,
       stores: createDefaultStores(),
       hiddenCreditTypes: [],
       customCreditTypes: [],
@@ -91,7 +92,10 @@
           builtin: !!s.builtin
         });
       });
-    } else {
+    }
+
+    // Если своих магазинов нет или все записи невалидны - берём встроенные
+    if (stores.length === 0) {
       stores = createDefaultStores();
       stores.forEach(function (s) {
         seenStoreIds[s.id] = true;
@@ -161,8 +165,8 @@
       });
     }
 
-    var allowedDays = [0, 7, 14, 30];
-    var remDays = allowedDays.indexOf(Number(p.backupReminderDays)) !== -1 ? Number(p.backupReminderDays) : 14;
+    var allowedDays = BACKUP_REMINDER_DAYS;
+    var remDays = allowedDays.indexOf(Number(p.backupReminderDays)) !== -1 ? Number(p.backupReminderDays) : BACKUP_REMINDER_DEFAULT;
     var trashDays = TRASH_RETENTION_DAYS.indexOf(Number(p.trashRetentionDays)) !== -1
       ? Number(p.trashRetentionDays)
       : TRASH_RETENTION_DEFAULT;
@@ -225,7 +229,7 @@
   function sanitizeImages(arr) {
     if (!Array.isArray(arr)) return [];
     var out = [];
-    for (var i = 0; i < arr.length && out.length < 3; i++) {
+    for (var i = 0; i < arr.length && out.length < WM.CONFIG.MAX_PHOTOS; i++) {
       var u = WM.utils.sanitizeImageUrl(arr[i]);
       if (u) out.push(u);
     }
@@ -2027,9 +2031,17 @@
       return Number(p.backupReminderDays) || 0;
     },
 
+    getBackupReminderOptions: function () {
+      return BACKUP_REMINDER_DAYS.slice();
+    },
+
+    getBackupReminderLabelKey: function (days) {
+      return BACKUP_REMINDER_LABEL_KEYS[Number(days)] || 'gen_backup_every';
+    },
+
     setBackupReminderDays: function (days) {
       var n = Number(days);
-      if ([0, 7, 14, 30].indexOf(n) === -1) n = 0;
+      if (BACKUP_REMINDER_DAYS.indexOf(n) === -1) n = 0;
       if (!state.prefs) state.prefs = createDefaultPrefs();
       state.prefs.backupReminderDays = n;
       state.metaUpdatedAt = nowIso();
@@ -2147,7 +2159,7 @@
 
     setNinjaRate: function (term, pct) {
       var m = parseInt(term, 10);
-      if ((WM.CONFIG.NINJA_TERMS || [3, 6, 12, 18, 22]).indexOf(m) === -1) return false;
+      if (WM.CONFIG.NINJA_TERMS.indexOf(m) === -1) return false;
       var val = parseFloat(pct);
       if (!isFinite(val) || val < 0 || val > 500) return false;
       if (!state.prefs) state.prefs = createDefaultPrefs();
@@ -2265,7 +2277,7 @@
       var targetTab = null;
 
       if (targetId === 'new') {
-        var tabName = uniqueImportedName(String(snap.n || '').trim() || 'Shared list', function (name) {
+        var tabName = uniqueImportedName(String(snap.n || '').trim() || WM.i18n.t('share_default_tab_name'), function (name) {
           return state.tabs.some(function (t) { return normalizeName(t.name) === normalizeName(name); });
         });
         targetTab = createEmptyTab(tabName);

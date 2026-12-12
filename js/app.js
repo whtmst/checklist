@@ -389,6 +389,11 @@
     if (label) text.textContent = label;
   }
 
+  /* Строка статуса "X // Y": переводим только слова, бренды провайдеров остаются */
+  function syncStatusLine(left, right) {
+    return WM.i18n.t('sync_status_line', { a: left, b: right });
+  }
+
   function updateBodyScrollLock() {
     var anyOpen = document.querySelectorAll('.modal-backdrop.open').length > 0;
     var drawer = document.getElementById('itemDetailDrawer');
@@ -863,12 +868,12 @@
     row.innerHTML = '';
     var rates = WM.storage.getNinjaRates();
     var currentMonths = parseInt(document.getElementById('bundleMonthsInput').value, 10) || 0;
-    (WM.CONFIG.NINJA_TERMS || [3, 6, 12, 18, 22]).forEach(function (term) {
+    WM.CONFIG.NINJA_TERMS.forEach(function (term) {
       var btn = document.createElement('button');
       btn.type = 'button';
       var isActive = selectedNinjaTerm === term || (selectedNinjaTerm === null && currentMonths === term);
       btn.className = 'ninja-chip' + (isActive ? ' active' : '');
-      btn.textContent = WM.i18n.t('ninja_chip_label', { m: term, p: String(rates[term]).replace('.', ',') });
+      btn.textContent = WM.i18n.t('ninja_chip_label', { m: term, p: String(rates[term]).replace('.', WM.utils.getNumberSeparators().decimal) });
       btn.addEventListener('click', function () {
         applyNinjaPreset(term);
       });
@@ -1781,15 +1786,19 @@
     var p = WM.sync.getProvider();
     var s = WM.sync.getSettings();
     if (p === 'local' || !WM.sync.isConnected()) {
-      setSyncStatus('', 'LOCAL // OFFLINE');
+      setSyncStatus('', syncStatusLine('LOCAL', WM.i18n.t('sync_status_offline')));
       return;
     }
     if (typeof navigator !== 'undefined' && navigator.onLine === false) {
-      setSyncStatus('pending', WM.sync.hasPendingChanges() ? 'OFFLINE // SAVED' : 'OFFLINE // LOCAL');
+      setSyncStatus('pending', WM.sync.hasPendingChanges()
+        ? syncStatusLine(WM.i18n.t('sync_status_offline'), WM.i18n.t('sync_status_saved'))
+        : syncStatusLine(WM.i18n.t('sync_status_offline'), 'LOCAL'));
       return;
     }
     var badge = WM.sync.getProviderBadge();
-    setSyncStatus('ok', s.lastSyncAt ? (badge + ' // ' + WM.utils.formatTime(s.lastSyncAt)) : (badge + ' // READY'));
+    setSyncStatus('ok', s.lastSyncAt
+      ? syncStatusLine(badge, WM.utils.formatTime(s.lastSyncAt))
+      : syncStatusLine(badge, WM.i18n.t('sync_status_ready')));
   }
 
   function renderSyncProviderUI(provider, showSwitchBanner) {
@@ -2514,14 +2523,14 @@
         openSyncModal('sync');
         return;
       }
-      setSyncStatus('pending', 'SYNC // PULL...');
+      setSyncStatus('pending', syncStatusLine('SYNC', WM.i18n.t('sync_status_pull')));
       try {
         await WM.sync.pullFromCloud(false);
         refreshUI();
         updateSyncTopbarBadge();
         showToast(WM.i18n.t('toast_pulled_cloud'));
       } catch (err) {
-        setSyncStatus('error', 'SYNC // ERROR');
+        setSyncStatus('error', syncStatusLine('SYNC', WM.i18n.t('sync_status_error')));
         showToast(err.message);
       }
     });
@@ -2934,8 +2943,8 @@
         if (files.length === 0) return;
 
         var currentVals = readPhotoInputValues();
-        if (currentVals.length >= 3) {
-          showToast(WM.i18n.t('photo_limit_reached'));
+        if (currentVals.length >= WM.CONFIG.MAX_PHOTOS) {
+          showToast(WM.i18n.t('photo_limit_reached', { n: WM.CONFIG.MAX_PHOTOS }));
           return;
         }
 
@@ -2951,8 +2960,8 @@
         try {
           for (var i = 0; i < files.length; i++) {
             currentVals = readPhotoInputValues();
-            if (currentVals.length >= 3) {
-              showToast(WM.i18n.t('photo_limit_reached'));
+            if (currentVals.length >= WM.CONFIG.MAX_PHOTOS) {
+              showToast(WM.i18n.t('photo_limit_reached', { n: WM.CONFIG.MAX_PHOTOS }));
               break;
             }
             var res = await WM.photos.uploadItemPhoto(itemId, files[i]);
@@ -2967,7 +2976,7 @@
         } catch (err) {
           showToast(err.message);
         } finally {
-          if (hintEl) hintEl.textContent = origHint || WM.i18n.t('photo_upload_hint');
+          if (hintEl) hintEl.textContent = origHint || WM.i18n.t('photo_upload_hint', { n: WM.CONFIG.MAX_PHOTOS });
         }
       });
     }
@@ -3075,7 +3084,7 @@
       saveSyncFieldsFromModal();
       var log = document.getElementById('syncModalStatus');
       log.textContent = WM.i18n.t('sync_log_pushing');
-      setSyncStatus('pending', 'SYNC // PUSH...');
+      setSyncStatus('pending', syncStatusLine('SYNC', WM.i18n.t('sync_status_push')));
       try {
         await WM.sync.pushToCloud(true);
         var s = WM.sync.getSettings();
@@ -3088,7 +3097,7 @@
         showToast(WM.i18n.t('toast_pushed_cloud'));
       } catch (err) {
         log.textContent = err.message;
-        setSyncStatus('error', 'SYNC // ERROR');
+        setSyncStatus('error', syncStatusLine('SYNC', WM.i18n.t('sync_status_error')));
       }
     });
 
@@ -3096,7 +3105,7 @@
       saveSyncFieldsFromModal();
       var log = document.getElementById('syncModalStatus');
       log.textContent = WM.i18n.t('sync_log_pulling');
-      setSyncStatus('pending', 'SYNC // PULL...');
+      setSyncStatus('pending', syncStatusLine('SYNC', WM.i18n.t('sync_status_pull')));
       try {
         await WM.sync.pullFromCloud(false);
         var s = WM.sync.getSettings();
@@ -3110,7 +3119,7 @@
         showToast(WM.i18n.t('toast_pulled_cloud'));
       } catch (err) {
         log.textContent = err.message;
-        setSyncStatus('error', 'SYNC // ERROR');
+        setSyncStatus('error', syncStatusLine('SYNC', WM.i18n.t('sync_status_error')));
       }
     });
 
@@ -3118,7 +3127,7 @@
       saveSyncFieldsFromModal();
       var log = document.getElementById('syncModalStatus');
       log.textContent = WM.i18n.t('sync_log_pulling');
-      setSyncStatus('pending', 'SYNC // MERGE...');
+      setSyncStatus('pending', syncStatusLine('SYNC', WM.i18n.t('sync_status_merge')));
       try {
         await WM.sync.pullFromCloud(true);
         var s = WM.sync.getSettings();
@@ -3132,7 +3141,7 @@
         showToast(WM.i18n.t('toast_merged_cloud'));
       } catch (err) {
         log.textContent = err.message;
-        setSyncStatus('error', 'SYNC // ERROR');
+        setSyncStatus('error', syncStatusLine('SYNC', WM.i18n.t('sync_status_error')));
       }
     });
 
@@ -3400,17 +3409,18 @@
       document.getElementById('shareCopyBtn').classList.toggle('hidden', overHard);
       // Число длины - отдельный span: краснеет только оно, текст подсказки остаётся обычным
       var hintEl = document.getElementById('shareLengthHint');
-      var hintParts = WM.i18n.t('share_length_hint').split('{len}');
+      // {len} не передаём: он остаётся в тексте как место для подсветки текущей длины
+      var hintParts = WM.i18n.t('share_length_hint', { n: WM.CONFIG.SHARE_SOFT_LIMIT }).split('{len}');
       var valueClass = level === 'blocked' ? 'is-blocked' : (level === 'over' ? 'is-over' : '');
       var valueSpan = document.createElement('span');
       valueSpan.className = 'share-length-value' + (valueClass ? ' ' + valueClass : '');
-      valueSpan.textContent = url.length + ' / 1900';
+      valueSpan.textContent = url.length + ' / ' + WM.CONFIG.SHARE_SOFT_LIMIT;
       hintEl.textContent = '';
       hintEl.appendChild(document.createTextNode(hintParts[0] || ''));
       hintEl.appendChild(valueSpan);
       hintEl.appendChild(document.createTextNode(hintParts.slice(1).join('{len}') || ''));
       var tooLongText = document.getElementById('shareTooLongText');
-      if (tooLongText) tooLongText.textContent = WM.i18n.t(overHard ? 'share_link_hidden' : 'share_too_long');
+      if (tooLongText) tooLongText.textContent = WM.i18n.t(overHard ? 'share_link_hidden' : 'share_too_long', { n: WM.CONFIG.SHARE_SOFT_LIMIT });
       document.getElementById('shareTooLong').classList.toggle('hidden', !overSoft);
       document.getElementById('shareResult').classList.remove('hidden');
       btn.disabled = false;
@@ -3680,12 +3690,12 @@
     setTimeout(checkBackupReminder, 1200);
 
     window.addEventListener('offline', function () {
-      setSyncStatus('pending', 'OFFLINE // LOCAL');
+      setSyncStatus('pending', syncStatusLine(WM.i18n.t('sync_status_offline'), 'LOCAL'));
     });
 
     window.addEventListener('online', function () {
       if (!WM.sync.isConnected()) return;
-      setSyncStatus('pending', 'SYNC // MERGE...');
+      setSyncStatus('pending', syncStatusLine('SYNC', WM.i18n.t('sync_status_merge')));
       runAutoPull(true);
     });
 

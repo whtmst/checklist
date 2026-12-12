@@ -541,14 +541,14 @@ body.modal-open {
 
 .btn-danger {
   background-color: var(--danger-soft);
-  border-color: rgba(217, 83, 79, 0.4);
+  border-color: var(--danger-border);
   color: var(--danger);
 }
 
 .btn-danger:hover {
   background-color: var(--danger);
   border-color: var(--danger);
-  color: #FFFFFF;
+  color: var(--accent-text);
 }
 
 .btn-sm {
@@ -1238,7 +1238,7 @@ a.badge-store-link:hover {
 .badge-bundle {
   background-color: var(--warn-soft);
   color: var(--warn);
-  border-color: rgba(212, 155, 56, 0.38);
+  border-color: var(--warn-border);
 }
 
 .badge-note-hint {
@@ -2116,7 +2116,7 @@ a.badge-store-link:hover {
 .badge-grace {
   background-color: var(--ok-soft);
   color: var(--ok);
-  border-color: rgba(52, 168, 118, 0.42);
+  border-color: var(--ok-border);
 }
 
 .bundle-danger {
@@ -2215,7 +2215,7 @@ a.badge-store-link:hover {
 .sub-badge-overdue {
   background-color: var(--danger-soft);
   color: var(--danger);
-  border-color: rgba(217, 83, 79, 0.42);
+  border-color: var(--danger-border);
 }
 
 .bundle-picker-group-head {
@@ -2459,7 +2459,7 @@ a.badge-store-link:hover {
   border-radius: 50%;
   border: 1px solid var(--border-strong);
   background-color: rgba(20, 20, 20, 0.78);
-  color: #FFFFFF;
+  color: var(--accent-text);
   font-size: 20px;
   line-height: 1;
   display: flex;
@@ -2532,7 +2532,7 @@ a.badge-store-link:hover {
   border-radius: var(--radius-md);
   border: 1px solid rgba(255, 255, 255, 0.25);
   background-color: rgba(20, 20, 20, 0.8);
-  color: #FFFFFF;
+  color: var(--accent-text);
   font-size: 16px;
   cursor: pointer;
   z-index: 302;
@@ -2552,7 +2552,7 @@ a.badge-store-link:hover {
   border-radius: 50%;
   border: 1px solid rgba(255, 255, 255, 0.25);
   background-color: rgba(20, 20, 20, 0.8);
-  color: #FFFFFF;
+  color: var(--accent-text);
   font-size: 24px;
   line-height: 1;
   display: flex;
@@ -3581,7 +3581,7 @@ a.badge-store-link:hover {
   border-radius: 999px;
   border: none;
   background-color: rgba(20, 20, 20, 0.82);
-  color: #ffffff;
+  color: var(--accent-text);
   font-size: 11px;
   cursor: pointer;
   display: flex;
@@ -3660,25 +3660,14 @@ a.badge-store-link:hover {
 }
 
 .btn-warning {
-  background-color: rgba(234, 179, 8, 0.14);
-  border: 1px solid rgba(234, 179, 8, 0.48);
-  color: #f5b942;
+  background-color: var(--btn-warning-bg);
+  border: 1px solid var(--btn-warning-border);
+  color: var(--btn-warning-text);
 }
 
 .btn-warning:hover {
-  background-color: rgba(234, 179, 8, 0.24);
-  border-color: #f5b942;
-}
-
-[data-theme="light"] .btn-warning {
-  background-color: rgba(217, 119, 6, 0.10);
-  border-color: rgba(217, 119, 6, 0.45);
-  color: #b45309;
-}
-
-[data-theme="light"] .btn-warning:hover {
-  background-color: rgba(217, 119, 6, 0.18);
-  border-color: #b45309;
+  background-color: var(--btn-warning-bg-hover);
+  border-color: var(--btn-warning-border-hover);
 }
 
 /* Чипы тарифов Ninja и настройка процентов (v24.9) */
@@ -3717,7 +3706,7 @@ a.badge-store-link:hover {
 .ninja-chip.active {
   background-color: var(--accent);
   border-color: var(--accent);
-  color: #ffffff;
+  color: var(--accent-text);
 }
 
 .icon-action--pct {

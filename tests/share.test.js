@@ -4,7 +4,11 @@ const assert = require('node:assert');
 function bootShare() {
   global.window = {};
   global.localStorage = { getItem: () => null, setItem: () => {}, removeItem: () => {} };
-  try { delete require.cache[require.resolve('../js/share.js')]; } catch (e) {}
+  ['../js/config.js', '../js/share.js'].forEach((rel) => {
+    try { delete require.cache[require.resolve(rel)]; } catch (e) {}
+  });
+  // share.js читает лимиты из WM.CONFIG, поэтому config.js нужен и здесь
+  require('../js/config.js');
   require('../js/share.js');
   return global.window.WMChecklist.share;
 }

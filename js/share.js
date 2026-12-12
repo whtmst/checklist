@@ -64,7 +64,7 @@
     return {
       t: truncate(it.t, 200) || 'Untitled',
       p: toNumber(it.p),
-      q: truncate(it.q, 500),
+      q: truncate(it.q, WM.CONFIG.SHARE_NOTE_LIMIT),
       l: sanitizeUrl(it.l),
       s: truncate(it.s, 100),
       g: normalizeImages(it.g),

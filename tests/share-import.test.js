@@ -136,6 +136,15 @@ test('режим слияния без категории создаёт её и
   assert.deepStrictEqual(item.images, ['https://a/1.png']);
 });
 
+test('импорт без имени вкладки берёт локализованное имя по умолчанию', () => {
+  const WM = bootWM();
+  WM.i18n._injectCacheForTest('en', { share_default_tab_name: 'Default tab' });
+  WM.storage.replaceState({ tabs: [{ id: 't1', name: 'Main', categories: [], items: [] }] });
+  const res = WM.storage.importSharedSnapshot(makeSnap([ITEM], { n: '' }), { targetTabId: 'new', mode: 'author' });
+  const tab = WM.storage.getState().tabs.find((t) => t.id === res.tabId);
+  assert.strictEqual(tab.name, 'Default tab');
+});
+
 test('импорт ограничен 200 позициями', () => {
   const WM = bootWM();
   WM.storage.replaceState({ tabs: [{ id: 't1', name: 'Main', categories: [], items: [] }] });

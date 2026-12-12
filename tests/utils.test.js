@@ -60,3 +60,14 @@ test('shareLengthLevel: пороги 1900 и 8000', () => {
   assert.strictEqual(WM.utils.shareLengthLevel(8000), 'over');
   assert.strictEqual(WM.utils.shareLengthLevel(8001), 'blocked');
 });
+
+test('shareLengthLevel берёт пороги из WM.CONFIG', () => {
+  const WM = bootWM();
+  assert.strictEqual(WM.CONFIG.SHARE_SOFT_LIMIT, 1900);
+  assert.strictEqual(WM.CONFIG.SHARE_HARD_LIMIT, 8000);
+  WM.CONFIG.SHARE_SOFT_LIMIT = 100;
+  WM.CONFIG.SHARE_HARD_LIMIT = 200;
+  assert.strictEqual(WM.utils.shareLengthLevel(100), 'ok');
+  assert.strictEqual(WM.utils.shareLengthLevel(101), 'over');
+  assert.strictEqual(WM.utils.shareLengthLevel(201), 'blocked');
+});

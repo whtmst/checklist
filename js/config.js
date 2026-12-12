@@ -19,6 +19,7 @@
     PHOTO_MAX_SIDE: 1280,
     PHOTO_MAX_INPUT_BYTES: 20 * 1024 * 1024,
     PHOTO_WEBP_QUALITY: 0.82,
+    MAX_PHOTOS: 3,
     CURRENCY: '₼',
     ALL_TAB_ID: '__all__',
     CURRENCY_PRESETS: [
@@ -34,6 +35,11 @@
     AUTO_SYNC_DELAY_MS: 1500,
     AUTO_PULL_INTERVAL_MS: 60000,
     AUTO_PULL_MIN_GAP_MS: 10000,
+
+    /* Лимиты share-ссылки: заметка, комфортная длина и жёсткий предел */
+    SHARE_NOTE_LIMIT: 500,
+    SHARE_SOFT_LIMIT: 1900,
+    SHARE_HARD_LIMIT: 8000,
 
     PRIORITIES: [
       { id: 'critical', label: 'Critical', rank: 1 },
@@ -280,11 +286,11 @@
       return Math.round((WM.utils.toNumber(creditsMonthly) + WM.utils.toNumber(subsMonthly)) * 100) / 100;
     },
 
-    /* Уровень длины share-ссылки: до 1900 - ок, до 8000 - предупреждение, дальше - блок */
+    /* Уровень длины share-ссылки: до мягкого предела - ок, до жёсткого - предупреждение, дальше - блок */
     shareLengthLevel: function (length) {
       var n = Number(length) || 0;
-      if (n > 8000) return 'blocked';
-      if (n > 1900) return 'over';
+      if (n > WM.CONFIG.SHARE_HARD_LIMIT) return 'blocked';
+      if (n > WM.CONFIG.SHARE_SOFT_LIMIT) return 'over';
       return 'ok';
     },
 

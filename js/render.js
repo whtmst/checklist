@@ -296,10 +296,10 @@
     var provEl = document.getElementById('footerProviderLabel');
     if (provEl && WM.sync && WM.sync.getProvider) {
       var prov = WM.sync.getProvider();
-      var suffix = prov === 'github' ? 'LOCAL + GITHUB GIST'
-        : (prov === 'gitlab' ? 'LOCAL + GITLAB SNIPPET'
-        : (prov === 'dropbox' ? 'LOCAL + DROPBOX' : 'LOCAL ONLY'));
-      provEl.textContent = 'WM_CHECKLIST // ' + suffix;
+      var suffixKey = prov === 'github' ? 'footer_provider_github'
+        : (prov === 'gitlab' ? 'footer_provider_gitlab'
+        : (prov === 'dropbox' ? 'footer_provider_dropbox' : 'footer_provider_local'));
+      provEl.textContent = WM.i18n.t('footer_brand_prefix') + ' ' + WM.i18n.t(suffixKey);
     }
   }
 
@@ -970,7 +970,7 @@
       var availSpan = el('span', data.cardAvailable < 0 ? 'bundle-danger' : 'bundle-ok');
       availSpan.textContent = WM.i18n.t('credits_available', { v: fmt(data.cardAvailable) });
       limitStats.appendChild(availSpan);
-      limitStats.appendChild(el('span', '', '(' + data.limitPct + '%)'));
+      limitStats.appendChild(el('span', '', '(' + Math.round(data.limitPct) + '%)'));
       limitTrack.classList.remove('hidden');
       limitFill.style.width = data.limitPct + '%';
       limitFill.className = 'credit-progress-fill' + (data.cardAvailable < 0 ? ' over' : '');
@@ -1529,7 +1529,16 @@
       { value: 'before', label: WM.i18n.t('fmt_currency_before') }
     ], effectiveFormat('currencyPosition'));
     var remSel = document.getElementById('backupReminderSelect');
-    if (remSel) remSel.value = String(WM.storage.getBackupReminderDays());
+    if (remSel) {
+      remSel.innerHTML = '';
+      WM.storage.getBackupReminderOptions().forEach(function (n) {
+        var opt = document.createElement('option');
+        opt.value = String(n);
+        opt.textContent = WM.i18n.t(WM.storage.getBackupReminderLabelKey(n), { n: n });
+        remSel.appendChild(opt);
+      });
+      remSel.value = String(WM.storage.getBackupReminderDays());
+    }
     renderDonateLinks('aboutDonateLinks');
     renderDonateLinks('modalDonateLinks');
 
@@ -1656,7 +1665,7 @@
 
           var grid = el('div', 'ninja-rates-grid');
           var rates = WM.storage.getNinjaRates();
-          (WM.CONFIG.NINJA_TERMS || [3, 6, 12, 18, 22]).forEach(function (term) {
+          WM.CONFIG.NINJA_TERMS.forEach(function (term) {
             var field = el('div', 'ninja-rate-field');
             var lbl = document.createElement('label');
             lbl.textContent = WM.i18n.t('ninja_rates_term', { m: term });
