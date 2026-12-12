@@ -1982,22 +1982,25 @@
     });
     document.getElementById('printListBtn').addEventListener('click', printCurrentList);
     document.getElementById('shareListBtn').addEventListener('click', openShareModal);
-    var sharePwdToggle = document.getElementById('sharePasswordToggle');
-    if (sharePwdToggle) {
-      sharePwdToggle.addEventListener('click', function () {
-        var inp = document.getElementById('sharePasswordInput');
+    function bindPasswordToggle(inputId, buttonId) {
+      var btn = document.getElementById(buttonId);
+      var inp = document.getElementById(inputId);
+      if (!btn || !inp) return;
+      btn.addEventListener('click', function () {
         var show = inp.type === 'password';
         inp.type = show ? 'text' : 'password';
-        sharePwdToggle.setAttribute('aria-pressed', show ? 'true' : 'false');
+        btn.setAttribute('aria-pressed', show ? 'true' : 'false');
         var labelKey = show ? 'share_password_hide' : 'share_password_show';
-        sharePwdToggle.setAttribute('data-i18n-aria-label', labelKey);
+        btn.setAttribute('data-i18n-aria-label', labelKey);
         var label = WM.i18n.t(labelKey);
-        sharePwdToggle.setAttribute('aria-label', label);
-        sharePwdToggle.setAttribute('title', label);
-        sharePwdToggle.querySelector('.eye-on').classList.toggle('hidden', !show);
-        sharePwdToggle.querySelector('.eye-off').classList.toggle('hidden', show);
+        btn.setAttribute('aria-label', label);
+        btn.setAttribute('title', label);
+        btn.querySelector('.eye-on').classList.toggle('hidden', !show);
+        btn.querySelector('.eye-off').classList.toggle('hidden', show);
       });
     }
+    bindPasswordToggle('sharePasswordInput', 'sharePasswordToggle');
+    bindPasswordToggle('shareOpenPasswordInput', 'shareOpenPasswordToggle');
     document.getElementById('shareTree').addEventListener('change', onShareTreeChange);
     document.getElementById('shareGenerateBtn').addEventListener('click', generateShareLink);
     document.getElementById('shareCopyBtn').addEventListener('click', copyShareLink);
@@ -3282,27 +3285,31 @@
     if (btn) btn.disabled = items.length === 0;
   }
 
+  /* Сброс поля пароля и глазика к скрытому состоянию */
+  function resetPasswordField(inputId, buttonId) {
+    var inp = document.getElementById(inputId);
+    var btn = document.getElementById(buttonId);
+    if (inp) {
+      inp.value = '';
+      inp.type = 'password';
+    }
+    if (!btn) return;
+    btn.setAttribute('aria-pressed', 'false');
+    btn.setAttribute('data-i18n-aria-label', 'share_password_show');
+    btn.setAttribute('aria-label', WM.i18n.t('share_password_show'));
+    btn.removeAttribute('title');
+    var on = btn.querySelector('.eye-on');
+    var off = btn.querySelector('.eye-off');
+    if (on) on.classList.add('hidden');
+    if (off) off.classList.remove('hidden');
+  }
+
   function openShareModal() {
     if (WM.storage.isAllTabActive()) return;
     shareSelection = {};
     shareLastToken = '';
     shareLastSnapshot = null;
-    var pwd = document.getElementById('sharePasswordInput');
-    if (pwd) {
-      pwd.value = '';
-      pwd.type = 'password';
-    }
-    var pwdToggle = document.getElementById('sharePasswordToggle');
-    if (pwdToggle) {
-      pwdToggle.setAttribute('aria-pressed', 'false');
-      pwdToggle.setAttribute('data-i18n-aria-label', 'share_password_show');
-      pwdToggle.setAttribute('aria-label', WM.i18n.t('share_password_show'));
-      pwdToggle.removeAttribute('title');
-      var eyeOn = pwdToggle.querySelector('.eye-on');
-      var eyeOff = pwdToggle.querySelector('.eye-off');
-      if (eyeOn) eyeOn.classList.add('hidden');
-      if (eyeOff) eyeOff.classList.remove('hidden');
-    }
+    resetPasswordField('sharePasswordInput', 'sharePasswordToggle');
     document.getElementById('shareResult').classList.add('hidden');
     document.getElementById('shareTooLong').classList.add('hidden');
     document.getElementById('shareUrlRow').classList.remove('hidden');
@@ -3461,7 +3468,7 @@
     document.getElementById('sharePreviewBody').classList.add('hidden');
     document.getElementById('shareOpenError').classList.add('hidden');
     var pwd = document.getElementById('shareOpenPasswordInput');
-    pwd.value = '';
+    resetPasswordField('shareOpenPasswordInput', 'shareOpenPasswordToggle');
     document.getElementById('sharePasswordGate').classList.toggle('hidden', !isEncrypted);
     openModal('sharePreviewModal');
     if (isEncrypted) setTimeout(function () { pwd.focus(); }, 40);

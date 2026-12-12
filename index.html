@@ -475,7 +475,7 @@
 
         <div class="form-group">
           <label class="form-label" for="sharePasswordInput" data-i18n="share_password">Password (optional)</label>
-          <div class="input-with-btn input-with-btn--inline">
+          <div class="input-eye-wrap">
             <input type="password" class="input" id="sharePasswordInput" minlength="8" autocomplete="new-password" data-i18n-placeholder="share_password_hint" placeholder="At least 8 characters">
             <button type="button" class="btn btn-ghost btn-sm btn-icon" id="sharePasswordToggle" aria-pressed="false" data-i18n-aria-label="share_password_show">
               <svg class="ico eye-on hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
@@ -526,7 +526,13 @@
           <p class="form-hint" data-i18n="share_password_prompt">This link is password-protected. Enter the password to open it.</p>
           <div class="form-group">
             <label class="form-label" for="shareOpenPasswordInput" data-i18n="share_password">Password</label>
-            <input type="password" class="input" id="shareOpenPasswordInput" autocomplete="off">
+            <div class="input-eye-wrap">
+              <input type="password" class="input" id="shareOpenPasswordInput" autocomplete="off">
+              <button type="button" class="btn btn-ghost btn-sm btn-icon" id="shareOpenPasswordToggle" aria-pressed="false" data-i18n-aria-label="share_password_show">
+                <svg class="ico eye-on hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                <svg class="ico eye-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+              </button>
+            </div>
           </div>
           <p class="form-hint hidden" id="shareOpenError" data-i18n="share_open_error">Wrong password or damaged link</p>
           <div class="modal-actions">

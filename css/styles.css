@@ -2074,6 +2074,26 @@ a.badge-store-link:hover {
   flex: 0 0 auto;
 }
 
+/* Глазик внутри поля пароля */
+.input-eye-wrap {
+  position: relative;
+}
+
+.input-eye-wrap .input {
+  padding-right: 46px;
+}
+
+.input-eye-wrap .btn-icon {
+  position: absolute;
+  right: 4px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 30px;
+  height: 30px;
+  min-width: 0;
+  min-height: 0;
+}
+
 @media (max-width: 760px) {
   .input-with-btn {
     flex-direction: column;
@@ -2081,15 +2101,6 @@ a.badge-store-link:hover {
 
   .input-with-btn .btn {
     width: 100%;
-  }
-
-  /* Иконка внутри поля остаётся компактной и стоит справа */
-  .input-with-btn--inline {
-    flex-direction: row;
-  }
-
-  .input-with-btn--inline .btn {
-    width: auto;
   }
 }
 
