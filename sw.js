@@ -1,7 +1,7 @@
 /* ==========================================================================
    WM_CHECKLIST - SERVICE WORKER (PWA ОФЛАЙН-РЕЖИМ)
    ========================================================================== */
-const CACHE_NAME = 'wm-checklist-v24-52';
+const CACHE_NAME = 'wm-checklist-v24-53';
 const APP_SHELL = [
   './',
   './index.html',
@@ -16,6 +16,7 @@ const APP_SHELL = [
   './js/i18n.js',
   './js/config.js',
   './js/storage.js',
+  './js/share.js',
   './js/sync.js',
   './js/photos.js',
   './js/render.js',

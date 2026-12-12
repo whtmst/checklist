@@ -45,6 +45,12 @@ test('деньги: английский формат ставит символ 
   assert.strictEqual(WM.utils.formatMoney(1234.5), '$\u20091,234.50');
 });
 
+test('деньги: переданный символ валюты важнее текущего', () => {
+  const WM = boot('en');
+  WM.storage = { getCurrency: () => '₼' };
+  assert.strictEqual(WM.utils.formatMoney(1234.5, '$'), '$\u20091,234.50');
+});
+
 test('деньги: азербайджанский формат', () => {
   const WM = boot('az');
   assert.strictEqual(WM.utils.formatMoney(1234.5), '1.234,50 ₼');

@@ -287,15 +287,18 @@
       return WM.CONFIG.CURRENCY;
     },
 
-    /* Сумма по пресету чисел выбранного языка, символ валюты до или после */
-    formatMoney: function (amount) {
+    /* Сумма по пресету чисел выбранного языка, символ валюты до или после.
+       currencyOverride - необязательный символ, например валюта автора общего списка */
+    formatMoney: function (amount, currencyOverride) {
       var rounded = Math.round((Number(amount) || 0) * 100) / 100;
       var sign = rounded < 0 ? '-' : '';
       var parts = Math.abs(rounded).toFixed(2).split('.');
       var separators = getNumberSeparators();
       parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, separators.group);
       var body = parts[0] + separators.decimal + parts[1];
-      var currency = WM.utils.getCurrency();
+      var currency = (currencyOverride === undefined || currencyOverride === null)
+        ? WM.utils.getCurrency()
+        : String(currencyOverride).trim();
       if (!currency) return sign + body;
       if (resolveFormat('currencyPosition') === 'after') return sign + body + ' ' + currency;
       // Микроотступ (тонкий пробел), чтобы префиксный символ не прилипал к числу

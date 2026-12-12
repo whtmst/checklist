@@ -457,6 +457,16 @@
   function closeModal(id) {
     var m = document.getElementById(id);
     if (!m) return;
+    // Пароль и снимок не переживают закрытие окна
+    if (id === 'shareModal') {
+      var sharePwd = document.getElementById('sharePasswordInput');
+      if (sharePwd) sharePwd.value = '';
+    }
+    if (id === 'sharePreviewModal') {
+      sharePending = null;
+      var openPwd = document.getElementById('shareOpenPasswordInput');
+      if (openPwd) openPwd.value = '';
+    }
     m.classList.remove('open');
     m.setAttribute('aria-hidden', 'true');
     updateBodyScrollLock();
@@ -1969,6 +1979,28 @@
       showToast(WM.i18n.t(wasArchived ? 'toast_restored' : 'toast_archived'));
     });
     document.getElementById('printListBtn').addEventListener('click', printCurrentList);
+    document.getElementById('shareListBtn').addEventListener('click', openShareModal);
+    document.getElementById('shareTree').addEventListener('change', onShareTreeChange);
+    document.getElementById('shareGenerateBtn').addEventListener('click', generateShareLink);
+    document.getElementById('shareCopyBtn').addEventListener('click', copyShareLink);
+    document.getElementById('shareDownloadBtn').addEventListener('click', downloadShareFile);
+    document.getElementById('shareFileInput').addEventListener('change', function (e) {
+      readShareFile(e.target);
+    });
+    document.getElementById('shareOpenBtn').addEventListener('click', function () {
+      loadSharedToken(document.getElementById('shareOpenPasswordInput').value);
+    });
+    document.getElementById('shareOpenPasswordInput').addEventListener('keydown', function (e) {
+      if (e.key !== 'Enter') return;
+      e.preventDefault();
+      loadSharedToken(e.target.value);
+    });
+    document.getElementById('shareTargetTabSelect').addEventListener('change', function () {
+      refreshShareMergeCategories();
+      syncShareMode();
+    });
+    document.getElementById('shareModeSelect').addEventListener('change', syncShareMode);
+    document.getElementById('shareImportBtn').addEventListener('click', importSharedList);
     document.getElementById('drawerCheckedToggle').addEventListener('change', function (e) {
       if (!viewingItemId) return;
       WM.storage.toggleItemChecked(viewingItemId, e.target.checked);
@@ -3203,9 +3235,344 @@
     return handled;
   }
 
+  /* ---------- Ссылка на список: создание, файл, предпросмотр и импорт ---------- */
+
+  var shareSelection = {};
+  var sharePending = null;
+  var shareLastToken = '';
+  var shareLastSnapshot = null;
+  var shareSessionId = 0;
+
+  function getShareSelectedItems() {
+    var tab = WM.storage.getActiveTab();
+    return tab.items.filter(function (it) { return !it.archived && !!shareSelection[it.id]; });
+  }
+
+  function updateShareSummary() {
+    var node = document.getElementById('shareSummary');
+    var items = getShareSelectedItems();
+    var sum = 0;
+    items.forEach(function (it) { sum += it.price; });
+    if (node) {
+      node.textContent = items.length > 0
+        ? WM.i18n.t('share_selected', { n: items.length, sum: WM.utils.formatMoney(sum) })
+        : WM.i18n.t('share_empty');
+    }
+    var btn = document.getElementById('shareGenerateBtn');
+    if (btn) btn.disabled = items.length === 0;
+  }
+
+  function openShareModal() {
+    if (WM.storage.isAllTabActive()) return;
+    shareSelection = {};
+    shareLastToken = '';
+    shareLastSnapshot = null;
+    var pwd = document.getElementById('sharePasswordInput');
+    if (pwd) pwd.value = '';
+    document.getElementById('shareResult').classList.add('hidden');
+    document.getElementById('shareTooLong').classList.add('hidden');
+    document.getElementById('shareUrlRow').classList.remove('hidden');
+    document.getElementById('shareCopyBtn').classList.remove('hidden');
+    document.getElementById('shareUrlInput').value = '';
+    WM.render.renderShareModal(WM.storage.getActiveTab(), shareSelection);
+    updateShareSummary();
+    openModal('shareModal');
+  }
+
+  function syncShareCategoryBox(tab, itemId) {
+    var found = tab.items.find(function (it) { return it.id === itemId; });
+    if (!found) return;
+    var catBox = document.querySelector('#shareTree [data-share-cat="' + found.categoryId + '"]');
+    if (!catBox) return;
+    var catItems = tab.items.filter(function (it) { return !it.archived && it.categoryId === found.categoryId; });
+    var chosen = catItems.filter(function (it) { return !!shareSelection[it.id]; }).length;
+    catBox.checked = catItems.length > 0 && chosen === catItems.length;
+    catBox.indeterminate = chosen > 0 && chosen < catItems.length;
+  }
+
+  function onShareTreeChange(e) {
+    var box = e.target;
+    if (!box || box.type !== 'checkbox') return;
+    var tab = WM.storage.getActiveTab();
+
+    if (box.hasAttribute('data-share-cat')) {
+      if (box.indeterminate) {
+        // Клик по частичному выбору дорисовывает категорию целиком
+        box.checked = true;
+        box.indeterminate = false;
+      }
+      var catId = box.getAttribute('data-share-cat');
+      tab.items.forEach(function (it) {
+        if (it.archived || it.categoryId !== catId) return;
+        if (box.checked) shareSelection[it.id] = true;
+        else delete shareSelection[it.id];
+      });
+      var group = box.closest('.share-group');
+      if (group) {
+        group.querySelectorAll('[data-share-item]').forEach(function (cb) { cb.checked = box.checked; });
+      }
+    } else if (box.hasAttribute('data-share-item')) {
+      var itemId = box.getAttribute('data-share-item');
+      if (box.checked) shareSelection[itemId] = true;
+      else delete shareSelection[itemId];
+      syncShareCategoryBox(tab, itemId);
+    }
+    updateShareSummary();
+  }
+
+  function generateShareLink() {
+    var password = document.getElementById('sharePasswordInput').value;
+    if (password && password.length < 8) {
+      showToast(WM.i18n.t('share_password_short'));
+      document.getElementById('sharePasswordInput').focus();
+      return;
+    }
+    var tab = WM.storage.getActiveTab();
+    var items = getShareSelectedItems();
+    if (items.length === 0) return;
+
+    var categories = tab.categories.map(function (cat) {
+      return {
+        name: cat.name,
+        items: items.filter(function (it) { return it.categoryId === cat.id; })
+      };
+    }).filter(function (c) { return c.items.length > 0; });
+
+    var snapshot = WM.share.buildSnapshot({
+      name: tab.name,
+      currency: WM.storage.getCurrency(),
+      categories: categories
+    });
+
+    var btn = document.getElementById('shareGenerateBtn');
+    btn.disabled = true;
+    WM.share.encode(snapshot, password).then(function (token) {
+      shareLastToken = token;
+      shareLastSnapshot = snapshot;
+      var url = location.href.split('#')[0] + (password ? '#share-enc=' : '#share=') + token;
+      var overSoft = url.length > 1900;
+      var overHard = url.length > 8000;
+
+      document.getElementById('shareUrlInput').value = overHard ? '' : url;
+      document.getElementById('shareUrlRow').classList.toggle('hidden', overHard);
+      document.getElementById('shareCopyBtn').classList.toggle('hidden', overHard);
+      document.getElementById('shareLength').textContent = url.length + ' / 1900';
+      document.getElementById('shareTooLong').classList.toggle('hidden', !overSoft);
+      document.getElementById('shareResult').classList.remove('hidden');
+      btn.disabled = false;
+    }).catch(function () {
+      btn.disabled = false;
+      showToast(WM.i18n.t('share_error_create'));
+    });
+  }
+
+  function copyShareLink() {
+    var input = document.getElementById('shareUrlInput');
+    if (!input || !input.value) return;
+    var done = function () { showToast(WM.i18n.t('share_copied')); };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(input.value).then(done).catch(function () {
+        input.select();
+        try { document.execCommand('copy'); done(); } catch (e) {}
+      });
+      return;
+    }
+    input.select();
+    try { document.execCommand('copy'); done(); } catch (e) {}
+  }
+
+  function downloadShareFile() {
+    if (!shareLastToken) return;
+    var text = WM.share.wrapFile(shareLastToken, shareLastSnapshot ? shareLastSnapshot.n : '');
+    var blob = new Blob([text], { type: 'application/json' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    var now = new Date();
+    var pad = function (n) { return n < 10 ? '0' + n : String(n); };
+    a.href = url;
+    a.download = 'wm-share-' + now.getFullYear() + '-' + pad(now.getMonth() + 1) + '-' + pad(now.getDate()) + '.json';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+  }
+
+  function readShareFile(input) {
+    var file = input.files && input.files[0];
+    if (!file) return;
+    var reader = new FileReader();
+    reader.onload = function () {
+      var data = WM.share.unwrapFile(reader.result);
+      if (!data) {
+        showToast(WM.i18n.t('share_file_invalid'));
+        return;
+      }
+      closeModal('shareModal');
+      openSharePreview(data.token, false);
+    };
+    reader.onerror = function () {
+      showToast(WM.i18n.t('share_file_invalid'));
+    };
+    reader.readAsText(file);
+    input.value = '';
+  }
+
+  function openSharePreview(token, encrypted) {
+    // Файл не знает, шифрованный ли токен: смотрим на конверт, чтобы не показывать
+    // ошибку пароля до первой попытки
+    var isEncrypted = !!encrypted || (WM.share.isEncryptedToken && WM.share.isEncryptedToken(token));
+    // Номер сессии отличает повторное открытие того же токена от старой попытки
+    shareSessionId++;
+    sharePending = { token: token, encrypted: isEncrypted, snapshot: null, session: shareSessionId };
+    document.getElementById('sharePreviewBody').classList.add('hidden');
+    document.getElementById('shareOpenError').classList.add('hidden');
+    var pwd = document.getElementById('shareOpenPasswordInput');
+    pwd.value = '';
+    document.getElementById('sharePasswordGate').classList.toggle('hidden', !isEncrypted);
+    openModal('sharePreviewModal');
+    if (isEncrypted) setTimeout(function () { pwd.focus(); }, 40);
+    else loadSharedToken('');
+  }
+
+  /* Пароль и ключ живут только в этой попытке: ничего не сохраняем и не кешируем */
+  function loadSharedToken(password) {
+    if (!sharePending) return;
+    var token = sharePending.token;
+    var session = sharePending.session;
+    var errorHint = document.getElementById('shareOpenError');
+    var openBtn = document.getElementById('shareOpenBtn');
+    errorHint.classList.add('hidden');
+    if (openBtn) openBtn.disabled = true;
+
+    return WM.share.decode(token, password).then(function (snap) {
+      if (openBtn) openBtn.disabled = false;
+      // Модалку могли успеть закрыть или открыть заново, пока шла расшифровка
+      if (!sharePending || sharePending.token !== token || sharePending.session !== session) return;
+      if (!snap) {
+        var err = WM.share.getLastError();
+        if (err === 'password') {
+          document.getElementById('sharePasswordGate').classList.remove('hidden');
+          errorHint.classList.remove('hidden');
+          var pwd = document.getElementById('shareOpenPasswordInput');
+          pwd.value = '';
+          pwd.focus();
+        } else if (err === 'unsupported') {
+          closeModal('sharePreviewModal');
+          showToast(WM.i18n.t('share_error_unsupported'));
+        } else {
+          closeModal('sharePreviewModal');
+          showToast(WM.i18n.t('share_error_format'));
+        }
+        return;
+      }
+      document.getElementById('shareOpenPasswordInput').value = '';
+      showSharePreview(snap);
+    });
+  }
+
+  function showSharePreview(snapshot) {
+    if (!sharePending) return;
+    sharePending.snapshot = snapshot;
+    WM.render.renderSharePreview(snapshot);
+    document.getElementById('sharePasswordGate').classList.add('hidden');
+    document.getElementById('sharePreviewBody').classList.remove('hidden');
+    refreshShareTargets();
+  }
+
+  function refreshShareTargets() {
+    var select = document.getElementById('shareTargetTabSelect');
+    select.innerHTML = '';
+    var newOpt = document.createElement('option');
+    newOpt.value = 'new';
+    newOpt.textContent = WM.i18n.t('share_new_tab');
+    select.appendChild(newOpt);
+    WM.storage.getState().tabs.forEach(function (t) {
+      var opt = document.createElement('option');
+      opt.value = t.id;
+      opt.textContent = t.name;
+      select.appendChild(opt);
+    });
+    select.value = 'new';
+    refreshShareMergeCategories();
+    syncShareMode();
+  }
+
+  function refreshShareMergeCategories() {
+    var targetId = document.getElementById('shareTargetTabSelect').value;
+    var select = document.getElementById('shareMergeCategorySelect');
+    select.innerHTML = '';
+    var tab = targetId === 'new'
+      ? null
+      : WM.storage.getState().tabs.find(function (t) { return t.id === targetId; });
+
+    if (!tab || tab.categories.length === 0) {
+      var emptyOpt = document.createElement('option');
+      emptyOpt.value = '';
+      emptyOpt.textContent = WM.i18n.t('share_new_tab');
+      select.appendChild(emptyOpt);
+      return;
+    }
+    tab.categories.forEach(function (c) {
+      var opt = document.createElement('option');
+      opt.value = c.id;
+      opt.textContent = c.name;
+      select.appendChild(opt);
+    });
+  }
+
+  function syncShareMode() {
+    var targetId = document.getElementById('shareTargetTabSelect').value;
+    var modeSelect = document.getElementById('shareModeSelect');
+    var mergeOption = modeSelect.querySelector('option[value="merge"]');
+    var canMerge = targetId !== 'new';
+    if (mergeOption) mergeOption.disabled = !canMerge;
+    if (!canMerge) modeSelect.value = 'author';
+    document.getElementById('shareMergeCategoryGroup').classList.toggle(
+      'hidden',
+      !(canMerge && modeSelect.value === 'merge')
+    );
+  }
+
+  function importSharedList() {
+    if (!sharePending || !sharePending.snapshot) return;
+    var snapshot = sharePending.snapshot;
+    var count = 0;
+    snapshot.c.forEach(function (c) {
+      if (Array.isArray(c.i)) count += c.i.length;
+    });
+    if (count > 200) count = 200;
+
+    var res = WM.storage.importSharedSnapshot(snapshot, {
+      targetTabId: document.getElementById('shareTargetTabSelect').value,
+      mode: document.getElementById('shareModeSelect').value,
+      mergeCategoryId: document.getElementById('shareMergeCategorySelect').value
+    });
+    if (!res) {
+      showToast(WM.i18n.t('share_import_error'));
+      return;
+    }
+    closeModal('sharePreviewModal');
+    resetFilters(false);
+    refreshUI();
+    showToast(WM.i18n.t('share_imported', { n: count }));
+  }
+
   async function init() {
     initTheme();
     WM.storage.load();
+
+    // Ссылка #share=/#share-enc=: фрагмент сразу убираем из адресной строки,
+    // а токен держим в памяти до открытия предпросмотра после инициализации локали
+    var pendingShare = (WM.share && WM.share.parseHash) ? WM.share.parseHash(location.hash) : null;
+    var shareHashBroken = false;
+    if (pendingShare) {
+      try { history.replaceState({}, document.title, location.pathname + location.search); } catch (e) {}
+    } else if (String(location.hash || '').indexOf('#share') === 0) {
+      // #share= без токена и прочие обрывки: чистим адрес и предупреждаем после загрузки локали
+      shareHashBroken = true;
+      try { history.replaceState({}, document.title, location.pathname + location.search); } catch (e) {}
+    }
+
     WM.sync.loadSettings();
 
     /* Язык интерфейса строго локальный на устройстве (wm_checklist_lang_v1), как и тема */
@@ -3230,6 +3597,14 @@
     initTabsHorizontalScroll();
     refreshUI();
     var launchHandled = handleLaunchActions();
+    var shareHandled = false;
+    if (pendingShare) {
+      shareHandled = true;
+      openSharePreview(pendingShare.token, pendingShare.encrypted);
+    } else if (shareHashBroken) {
+      shareHandled = true;
+      showToast(WM.i18n.t('share_error_format'));
+    }
 
     if (oauthRes && oauthRes.handled) {
       if (oauthRes.connected) {
@@ -3242,7 +3617,7 @@
 
     // Показываем онбординг-тур 1 раз новым пользователям на пустой базе
     try {
-      if (!launchHandled && WM.storage.getTotalItemsCount() === 0 && !localStorage.getItem(TOUR_DONE_KEY)) {
+      if (!launchHandled && !shareHandled && WM.storage.getTotalItemsCount() === 0 && !localStorage.getItem(TOUR_DONE_KEY)) {
         setTimeout(openOnboardingTour, 350);
       }
     } catch (e) {}

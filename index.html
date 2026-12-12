@@ -155,6 +155,9 @@
         </div>
         <div class="toolbar-primary-right">
           <button type="button" class="btn btn-ghost btn-sm btn-icon hidden" id="toggleAllCategoriesBtn" data-i18n-title="collapse_all"></button>
+          <button type="button" class="btn btn-ghost btn-sm btn-icon" id="shareListBtn" data-i18n-title="tip_share_list" title="Share list" aria-label="Share list">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.6" y1="10.7" x2="15.4" y2="6.3"/><line x1="8.6" y1="13.3" x2="15.4" y2="17.7"/></svg>
+          </button>
           <button type="button" class="btn btn-ghost btn-sm btn-icon" id="printListBtn" data-i18n-title="tip_print_list" title="Print list" aria-label="Print list">
             <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
           </button>
@@ -451,6 +454,113 @@
           </div>
         </div>
         <div class="analytics-body" id="analyticsBody"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- МОДАЛКА: Поделиться списком (read-only ссылка) -->
+  <div class="modal-backdrop" id="shareModal" aria-hidden="true">
+    <div class="modal-box modal-box--xl" role="dialog" aria-modal="true" aria-labelledby="shareModalTitle">
+      <div class="modal-header">
+        <div>
+          <div class="section-kicker">SHARE // READ_ONLY</div>
+          <h3 id="shareModalTitle" data-i18n="share_title">Share list</h3>
+        </div>
+        <button type="button" class="modal-close" data-close-modal="shareModal" data-i18n-aria-label="common_close">✕</button>
+      </div>
+      <div class="modal-form">
+        <p class="form-hint" data-i18n="share_select_hint">Choose categories and items to share.</p>
+        <div class="share-tree" id="shareTree"></div>
+        <div class="share-summary" id="shareSummary"></div>
+
+        <div class="form-group">
+          <label class="form-label" for="sharePasswordInput" data-i18n="share_password">Password (optional)</label>
+          <input type="password" class="input" id="sharePasswordInput" minlength="8" autocomplete="new-password" data-i18n-placeholder="share_password_hint" placeholder="At least 8 characters">
+        </div>
+
+        <p class="form-hint" data-i18n="share_privacy_warning">Anyone with the link will see the list. Send the password separately.</p>
+
+        <div class="modal-actions">
+          <button type="button" class="btn btn-ghost" data-close-modal="shareModal" data-i18n="btn_cancel">Cancel</button>
+          <button type="button" class="btn btn-accent" id="shareGenerateBtn" data-i18n="share_generate" disabled>Create link</button>
+        </div>
+
+        <div class="share-result hidden" id="shareResult">
+          <div class="share-result-row" id="shareUrlRow">
+            <input type="text" class="input input-mono" id="shareUrlInput" readonly data-i18n-aria-label="share_title">
+            <button type="button" class="btn btn-secondary" id="shareCopyBtn" data-i18n="share_copy">Copy</button>
+          </div>
+          <div class="share-length" id="shareLength"></div>
+          <div class="share-too-long hidden" id="shareTooLong">
+            <span data-i18n="share_too_long">The link is long and may not send in a messenger.</span>
+            <button type="button" class="btn btn-secondary btn-sm" id="shareDownloadBtn" data-i18n="share_download">Download .json</button>
+          </div>
+        </div>
+
+        <div class="form-group share-file-group">
+          <label class="form-label" for="shareFileInput" data-i18n="share_open_file">Open a shared .json file</label>
+          <input type="file" class="input" id="shareFileInput" accept=".json,application/json">
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- МОДАЛКА: Предпросмотр общего списка и импорт -->
+  <div class="modal-backdrop" id="sharePreviewModal" aria-hidden="true">
+    <div class="modal-box modal-box--xl" role="dialog" aria-modal="true" aria-labelledby="sharePreviewTitle">
+      <div class="modal-header">
+        <div>
+          <div class="section-kicker">IMPORT // SHARED_LIST</div>
+          <h3 id="sharePreviewTitle" data-i18n="share_preview_title">Shared list</h3>
+        </div>
+        <button type="button" class="modal-close" data-close-modal="sharePreviewModal" data-i18n-aria-label="common_close">✕</button>
+      </div>
+      <div class="modal-form">
+        <div id="sharePasswordGate" class="hidden">
+          <p class="form-hint" data-i18n="share_password_prompt">This link is password-protected. Enter the password to open it.</p>
+          <div class="form-group">
+            <label class="form-label" for="shareOpenPasswordInput" data-i18n="share_password">Password</label>
+            <input type="password" class="input" id="shareOpenPasswordInput" autocomplete="off">
+          </div>
+          <p class="form-hint hidden" id="shareOpenError" data-i18n="share_open_error">Wrong password or damaged link</p>
+          <div class="modal-actions">
+            <button type="button" class="btn btn-ghost" data-close-modal="sharePreviewModal" data-i18n="btn_cancel">Cancel</button>
+            <button type="button" class="btn btn-accent" id="shareOpenBtn" data-i18n="share_open">Open</button>
+          </div>
+        </div>
+
+        <div id="sharePreviewBody" class="hidden">
+          <div class="share-preview-head">
+            <h4 id="sharePreviewName"></h4>
+            <span class="share-currency-badge" id="sharePreviewCurrency"></span>
+          </div>
+          <p class="form-hint hidden" id="shareCurrencyWarning"></p>
+          <div class="share-preview-list" id="sharePreviewList"></div>
+
+          <div class="form-row-2">
+            <div class="form-group">
+              <label class="form-label" for="shareTargetTabSelect" data-i18n="share_target_tab">Import to</label>
+              <select class="select" id="shareTargetTabSelect"></select>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="shareModeSelect" data-i18n="share_import_mode">Mode</label>
+              <select class="select" id="shareModeSelect">
+                <option value="author" data-i18n="share_mode_author">As the author</option>
+                <option value="merge" data-i18n="share_mode_merge">Into an existing category</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-group hidden" id="shareMergeCategoryGroup">
+            <label class="form-label" for="shareMergeCategorySelect" data-i18n="share_merge_category">Category</label>
+            <select class="select" id="shareMergeCategorySelect"></select>
+          </div>
+
+          <div class="modal-actions">
+            <button type="button" class="btn btn-ghost" data-close-modal="sharePreviewModal" data-i18n="btn_cancel">Cancel</button>
+            <button type="button" class="btn btn-accent" id="shareImportBtn" data-i18n="share_import">Import</button>
+          </div>
+        </div>
       </div>
     </div>
   </div>
@@ -1390,6 +1500,7 @@
   <script src="js/i18n.js"></script>
   <script src="js/config.js"></script>
   <script src="js/storage.js"></script>
+  <script src="js/share.js"></script>
   <script src="js/sync.js"></script>
   <script src="js/photos.js"></script>
   <script src="js/render.js"></script>

@@ -1954,6 +1954,38 @@
     };
   }
 
+  /* Уникальное имя при импорте: базовое, при совпадении - с суффиксом и номером */
+  function uniqueImportedName(base, exists) {
+    var name = String(base || '').trim().slice(0, 100) || 'Imported';
+    if (!exists(name)) return name;
+    var suffix = (WM.i18n && WM.i18n.t) ? WM.i18n.t('share_import_suffix') : '';
+    if (!suffix || suffix === 'share_import_suffix') suffix = '(импорт)';
+    function numbered(n) {
+      // "(импорт)" -> "(импорт 2)", суффикс без скобок -> "суффикс 2"
+      if (suffix.charAt(suffix.length - 1) === ')') {
+        return suffix.slice(0, -1) + ' ' + n + ')';
+      }
+      return suffix + ' ' + n;
+    }
+    var candidate = name + ' ' + suffix;
+    var n = 2;
+    while (exists(candidate)) {
+      candidate = name + ' ' + numbered(n);
+      n++;
+    }
+    return candidate;
+  }
+
+  /* Из общего снимка берём максимум одно https-фото, dbx:// не переносим */
+  function firstSharedImage(list) {
+    if (!Array.isArray(list)) return [];
+    for (var i = 0; i < list.length; i++) {
+      var url = WM.utils.sanitizeImageUrl(list[i]);
+      if (url && /^https?:\/\//i.test(url)) return [url];
+    }
+    return [];
+  }
+
   WM.storage = {
     load: load,
     getState: function () { return state; },
@@ -2214,6 +2246,119 @@
       return true;
     },
     mergeStates: mergeStates,
+
+    /* Импорт read-only снимка: только вкладки, категории и позиции.
+       Настройки, кредиты, доход, корзина и подписки не импортируются никогда. */
+    importSharedSnapshot: function (snapshot, opts) {
+      var snap = (snapshot && typeof snapshot === 'object') ? snapshot : null;
+      if (!snap || snap.v !== 1 || !Array.isArray(snap.c)) return null;
+
+      var rawCount = 0;
+      snap.c.forEach(function (c) {
+        if (c && Array.isArray(c.i)) rawCount += c.i.length;
+      });
+      if (rawCount === 0) return null;
+
+      var options = opts || {};
+      var mode = options.mode === 'merge' ? 'merge' : 'author';
+      var targetId = String(options.targetTabId || 'new');
+      var targetTab = null;
+
+      if (targetId === 'new') {
+        var tabName = uniqueImportedName(String(snap.n || '').trim() || 'Shared list', function (name) {
+          return state.tabs.some(function (t) { return normalizeName(t.name) === normalizeName(name); });
+        });
+        targetTab = createEmptyTab(tabName);
+        state.tabs.push(targetTab);
+      } else {
+        targetTab = state.tabs.find(function (t) { return t.id === targetId; });
+        if (!targetTab) return null;
+      }
+
+      var ts = nowIso();
+      var importedCount = 0;
+      var categoryIds = [];
+      var allowedPriorities = ['critical', 'very_important', 'medium', 'desirable', 'optional'];
+
+      function addItem(raw, categoryId) {
+        if (importedCount >= 200) return;
+        var it = (raw && typeof raw === 'object') ? raw : {};
+        var checked = it.k === 1 || it.k === true;
+        var priority = String(it.r || '');
+        targetTab.items.push({
+          id: WM.utils.uid('item'),
+          categoryId: categoryId,
+          title: String(it.t || '').trim().slice(0, 200) || 'Untitled',
+          price: WM.utils.toNumber(it.p),
+          checked: checked,
+          checkedAt: checked ? ts : '',
+          archived: false,
+          archivedAt: '',
+          archiveUpdatedAt: '',
+          priority: allowedPriorities.indexOf(priority) !== -1 ? priority : 'medium',
+          store: String(it.s || '').trim().slice(0, 100) || WM.CONFIG.STORES[0],
+          link: WM.utils.sanitizeUrl(it.l),
+          note: String(it.q || '').trim().slice(0, 500),
+          images: firstSharedImage(it.g),
+          bundleId: null,
+          createdAt: ts,
+          updatedAt: ts
+        });
+        importedCount++;
+      }
+
+      if (mode === 'merge') {
+        var mergeCat = options.mergeCategoryId
+          ? targetTab.categories.find(function (c) { return c.id === options.mergeCategoryId; })
+          : null;
+        if (!mergeCat) {
+          mergeCat = {
+            id: WM.utils.uid('cat'),
+            name: uniqueImportedName(String((snap.c[0] && snap.c[0].n) || 'Imported'), function (name) {
+              return targetTab.categories.some(function (c) { return normalizeName(c.name) === normalizeName(name); });
+            }),
+            collapsed: false,
+            budget: 0,
+            updatedAt: ts
+          };
+          targetTab.categories.push(mergeCat);
+        }
+        categoryIds.push(mergeCat.id);
+        snap.c.forEach(function (cat) {
+          if (!cat || !Array.isArray(cat.i)) return;
+          cat.i.forEach(function (raw) { addItem(raw, mergeCat.id); });
+        });
+      } else {
+        snap.c.forEach(function (cat) {
+          if (!cat || typeof cat !== 'object' || !Array.isArray(cat.i) || cat.i.length === 0) return;
+          if (importedCount >= 200) return;
+          var created = {
+            id: WM.utils.uid('cat'),
+            name: uniqueImportedName(String(cat.n || '').trim() || 'Imported', function (name) {
+              return targetTab.categories.some(function (c) { return normalizeName(c.name) === normalizeName(name); });
+            }),
+            collapsed: false,
+            budget: 0,
+            updatedAt: ts
+          };
+          targetTab.categories.push(created);
+          categoryIds.push(created.id);
+          cat.i.forEach(function (raw) { addItem(raw, created.id); });
+        });
+      }
+
+      if (importedCount === 0) {
+        if (targetId === 'new') {
+          state.tabs = state.tabs.filter(function (t) { return t.id !== targetTab.id; });
+        }
+        return null;
+      }
+
+      targetTab.updatedAt = ts;
+      state.activeTabId = targetTab.id;
+      persist(false, false);
+      return { tabId: targetTab.id, categoryIds: categoryIds };
+    },
 
     hasTabName: function (name, excludeTabId) {
       var key = normalizeName(name);
