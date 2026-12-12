@@ -79,6 +79,13 @@
               </div>
               <button type="button" class="btn btn-secondary btn-sm" id="financeOpenSubscriptionsBtn" data-i18n="finance_open">Open</button>
             </div>
+            <div class="finance-row">
+              <div class="finance-row-main">
+                <span class="finance-row-label" data-i18n="analytics_title">Analytics</span>
+                <span class="finance-row-value" id="financeAnalyticsValue">0 ₼</span>
+              </div>
+              <button type="button" class="btn btn-secondary btn-sm" id="financeOpenAnalyticsBtn" data-i18n="finance_open">Open</button>
+            </div>
             <div class="finance-total">
               <span data-i18n="finance_total">Total per month</span>
               <span class="finance-total-value" id="financeTotalValue">0 ₼/mo</span>
@@ -411,6 +418,44 @@
         </div>
 
         <div class="subscriptions-list" id="subscriptionsList"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- МОДАЛКА: Аналитика трат (категории, вкладки, подписки) -->
+  <div class="modal-backdrop" id="analyticsModal" aria-hidden="true">
+    <div class="modal-box modal-box--wide" role="dialog" aria-modal="true" aria-labelledby="analyticsModalTitle">
+      <div class="modal-header">
+        <div>
+          <div class="section-kicker">ANALYTICS // SPENDING</div>
+          <h3 id="analyticsModalTitle" data-i18n="analytics_title">Analytics</h3>
+        </div>
+        <button type="button" class="modal-close" data-close-modal="analyticsModal" data-i18n-aria-label="common_close">✕</button>
+      </div>
+      <div class="modal-form">
+        <div class="analytics-period-row">
+          <label class="form-label" for="analyticsPeriodSelect" data-i18n="analytics_period">Period</label>
+          <select class="select" id="analyticsPeriodSelect">
+            <option value="month" data-i18n="analytics_period_month">This month</option>
+            <option value="prev" data-i18n="analytics_period_prev">Last month</option>
+            <option value="all" data-i18n="analytics_period_all">All time</option>
+          </select>
+        </div>
+        <div class="credits-kpi-grid analytics-kpi-grid">
+          <div class="summary-card summary-card--primary">
+            <div class="summary-label" data-i18n="analytics_total">Total</div>
+            <div class="summary-value" id="analyticsTotalKpi">0</div>
+          </div>
+          <div class="summary-card">
+            <div class="summary-label" data-i18n="analytics_cash">Cash</div>
+            <div class="summary-value" id="analyticsCashKpi">0</div>
+          </div>
+          <div class="summary-card">
+            <div class="summary-label" data-i18n="analytics_credit">Credit</div>
+            <div class="summary-value" id="analyticsCreditKpi">0</div>
+          </div>
+        </div>
+        <div class="analytics-body" id="analyticsBody"></div>
       </div>
     </div>
   </div>

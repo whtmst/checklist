@@ -317,6 +317,11 @@
     var totalEl = document.getElementById('financeTotalValue');
     if (totalEl) totalEl.textContent = perMonth(WM.utils.monthlyFinanceTotal(credits.monthlyTotal, subs.monthly));
 
+    var analyticsEl = document.getElementById('financeAnalyticsValue');
+    if (analyticsEl) {
+      analyticsEl.textContent = fmt(WM.storage.calculateAnalytics(analyticsRange('month')).grandTotal);
+    }
+
     var load = WM.storage.calculateIncomeLoad();
     var incomeEl = document.getElementById('financeIncomeValue');
     if (incomeEl) incomeEl.textContent = fmt(load.income);
@@ -328,6 +333,136 @@
       loadEl.classList.toggle('bundle-danger', load.hasIncome && load.left < 0);
       loadEl.classList.toggle('bundle-ok', load.hasIncome && load.left >= 0);
     }
+  }
+
+  function analyticsBarRow(name, total, max) {
+    var row = el('div', 'analytics-bar-row');
+    row.appendChild(el('span', 'analytics-bar-label', name));
+    var track = el('div', 'analytics-bar-track');
+    var fill = el('div', 'analytics-bar-fill');
+    var pct = max > 0 ? Math.round((total / max) * 100) : 0;
+    fill.style.width = (total > 0 ? Math.max(2, pct) : 0) + '%';
+    track.appendChild(fill);
+    row.appendChild(track);
+    row.appendChild(el('span', 'analytics-bar-value', WM.utils.formatMoney(total)));
+    return row;
+  }
+
+  /* Полосы блока: максимум 8 строк, остальное сворачивается в «Другое» */
+  function analyticsBarsBlock(titleKey, rows) {
+    var tr = WM.i18n.t;
+    var block = el('section', 'analytics-block');
+    var head = el('div', 'analytics-block-head');
+    head.appendChild(el('span', 'analytics-block-title', tr(titleKey)));
+    block.appendChild(head);
+
+    var shown = rows.slice();
+    if (shown.length > 8) {
+      var restTotal = 0;
+      shown.slice(8).forEach(function (r) { restTotal += r.total; });
+      shown = shown.slice(0, 8).concat([{ name: tr('analytics_other'), total: WM.utils.toNumber(restTotal) }]);
+    }
+    var max = shown.reduce(function (m, r) { return Math.max(m, r.total); }, 0);
+    var list = el('div', 'analytics-bars');
+    shown.forEach(function (r) { list.appendChild(analyticsBarRow(r.name, r.total, max)); });
+    block.appendChild(list);
+    return block;
+  }
+
+  /* Донат подписок: SVG без библиотек, длина сегмента - доля месячной суммы */
+  function analyticsDonut(subs) {
+    var svgNS = 'http://www.w3.org/2000/svg';
+    var size = 140;
+    var r = 52;
+    var stroke = 16;
+    var c = 2 * Math.PI * r;
+    var svg = document.createElementNS(svgNS, 'svg');
+    svg.setAttribute('viewBox', '0 0 ' + size + ' ' + size);
+    svg.setAttribute('class', 'analytics-donut');
+    svg.setAttribute('aria-hidden', 'true');
+
+    var bg = document.createElementNS(svgNS, 'circle');
+    bg.setAttribute('cx', size / 2);
+    bg.setAttribute('cy', size / 2);
+    bg.setAttribute('r', r);
+    bg.setAttribute('fill', 'none');
+    bg.style.stroke = 'var(--bg-elevated)';
+    bg.setAttribute('stroke-width', stroke);
+    svg.appendChild(bg);
+
+    var lengths = WM.utils.donutLengths(subs.map(function (s) { return s.monthly; }), c);
+    var offset = 0;
+    subs.forEach(function (sub, idx) {
+      var len = lengths[idx];
+      if (len <= 0) return;
+      var seg = document.createElementNS(svgNS, 'circle');
+      seg.setAttribute('cx', size / 2);
+      seg.setAttribute('cy', size / 2);
+      seg.setAttribute('r', r);
+      seg.setAttribute('fill', 'none');
+      seg.style.stroke = 'var(--chart-' + ((idx % 6) + 1) + ')';
+      seg.setAttribute('stroke-width', stroke);
+      seg.setAttribute('stroke-dasharray', len + ' ' + (c - len));
+      seg.setAttribute('stroke-dashoffset', String(-offset));
+      seg.setAttribute('transform', 'rotate(-90 ' + (size / 2) + ' ' + (size / 2) + ')');
+      svg.appendChild(seg);
+      offset += len;
+    });
+    return svg;
+  }
+
+  function analyticsSubsBlock(data) {
+    var tr = WM.i18n.t;
+    var block = el('section', 'analytics-block');
+    var head = el('div', 'analytics-block-head');
+    head.appendChild(el('span', 'analytics-block-title', tr('analytics_subs')));
+    head.appendChild(el('span', 'analytics-block-value', WM.utils.formatMoney(data.subsMonthly)));
+    block.appendChild(head);
+
+    var wrap = el('div', 'analytics-subs');
+    if (data.subscriptions.length <= 6) wrap.appendChild(analyticsDonut(data.subscriptions));
+    var legend = el('div', 'analytics-legend');
+    data.subscriptions.forEach(function (sub, idx) {
+      var row = el('div', 'analytics-legend-row');
+      row.appendChild(el('span', 'analytics-dot analytics-dot--' + ((idx % 6) + 1)));
+      row.appendChild(el('span', 'analytics-legend-name', sub.name));
+      row.appendChild(el('span', 'analytics-legend-value', WM.utils.formatMoney(sub.monthly)));
+      legend.appendChild(row);
+    });
+    wrap.appendChild(legend);
+    block.appendChild(wrap);
+    return block;
+  }
+
+  /* Модалка аналитики: KPI, категории, вкладки и подписки за выбранный период */
+  function renderAnalyticsModal(period) {
+    var tr = WM.i18n.t;
+    var fmt = WM.utils.formatMoney;
+    var data = WM.storage.calculateAnalytics(WM.utils.analyticsRange(period));
+
+    var totalEl = document.getElementById('analyticsTotalKpi');
+    if (totalEl) totalEl.textContent = fmt(data.grandTotal);
+    var cashEl = document.getElementById('analyticsCashKpi');
+    if (cashEl) cashEl.textContent = fmt(data.cashTotal);
+    var creditEl = document.getElementById('analyticsCreditKpi');
+    if (creditEl) creditEl.textContent = fmt(data.creditTotal);
+
+    var body = document.getElementById('analyticsBody');
+    if (!body) return;
+    body.innerHTML = '';
+
+    if (data.itemsCount === 0 && data.subsMonthly === 0) {
+      var empty = el('div', 'empty-state');
+      empty.appendChild(el('p', '', tr('analytics_empty')));
+      body.appendChild(empty);
+      return;
+    }
+
+    if (data.itemsCount > 0) {
+      body.appendChild(analyticsBarsBlock('analytics_by_category', data.byCategory));
+      body.appendChild(analyticsBarsBlock('analytics_by_tab', data.byTab));
+    }
+    if (data.subsMonthly > 0) body.appendChild(analyticsSubsBlock(data));
   }
 
   function renderFilterOptions(tab, filters, isAllMode, state) {
@@ -1999,6 +2134,7 @@
     },
     renderItemDrawer: renderItemDrawer,
     renderFinancePopover: renderFinancePopover,
+    renderAnalyticsModal: renderAnalyticsModal,
     renderSubscriptionsModal: renderSubscriptionsModal,
     renderGlobalCreditsModal: renderGlobalCreditsModal,
     renderTabsManager: renderTabsManager,

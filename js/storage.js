@@ -574,6 +574,7 @@
                 title: title,
                 price: price,
                 checked: !!it.checked,
+                checkedAt: it.checked ? String(it.checkedAt || it.updatedAt || it.createdAt || fallbackTs) : '',
                 archived: !!it.archived,
                 archivedAt: it.archived ? String(it.archivedAt || '') : '',
                 archiveUpdatedAt: String(it.archiveUpdatedAt || ''),
@@ -1175,6 +1176,8 @@
     item.title = String(item.title || 'Untitled').trim() || 'Untitled';
     item.price = WM.utils.toNumber(item.price);
     item.checked = !!item.checked;
+    // Дату покупки сохраняем из снимка, иначе восстановление сдвинуло бы её на «сейчас»
+    item.checkedAt = item.checked ? String(item.checkedAt || item.updatedAt || '') : '';
     item.archived = !!item.archived;
     item.archivedAt = item.archived ? String(item.archivedAt || '') : '';
     item.archiveUpdatedAt = String(item.archiveUpdatedAt || '');
@@ -1623,6 +1626,7 @@
       title: it.title,
       price: it.price,
       checked: it.checked,
+      checkedAt: it.checked ? String(it.checkedAt || it.updatedAt || '') : '',
       archived: forceNewId ? false : !!it.archived,
       archivedAt: forceNewId ? '' : String(it.archivedAt || ''),
       archiveUpdatedAt: forceNewId ? '' : String(it.archiveUpdatedAt || ''),
@@ -1837,6 +1841,119 @@
     };
   }
 
+  /* Аналитика трат за диапазон: купленные позиции, доли кредитов и подписки.
+     Границы inclusive, 0 означает отсутствие ограничения. */
+  function calculateAnalytics(range) {
+    var fromMs = range && isFinite(Number(range.fromMs)) ? Number(range.fromMs) : 0;
+    var toMs = range && isFinite(Number(range.toMs)) ? Number(range.toMs) : 0;
+
+    var itemIndex = {};
+    state.tabs.forEach(function (tab) {
+      tab.items.forEach(function (it) { itemIndex[it.id] = { tab: tab, item: it }; });
+    });
+
+    // Доля суммы кредита на каждую его позицию: price / сумма цен позиций кредита
+    var creditShareByItem = {};
+    state.creditBundles.forEach(function (b) {
+      var present = [];
+      var baseSum = 0;
+      b.itemIds.forEach(function (id) {
+        var found = itemIndex[id];
+        if (!found) return;
+        present.push(found.item);
+        baseSum += found.item.price;
+      });
+      if (present.length === 0) return;
+      present.forEach(function (it) {
+        var share = baseSum > 0 ? (it.price / baseSum) : (1 / present.length);
+        creditShareByItem[it.id] = b.totalAmount * share;
+      });
+    });
+
+    var catMap = {};
+    var tabMap = {};
+    var cashRaw = 0;
+    var creditRaw = 0;
+    var itemsCount = 0;
+    var tr = (WM.i18n && WM.i18n.t) ? WM.i18n.t : null;
+
+    state.tabs.forEach(function (tab) {
+      tab.items.forEach(function (it) {
+        if (!it.checked || !it.checkedAt) return;
+        var ts = parseTs(it.checkedAt);
+        if (!ts) return;
+        if (fromMs && ts < fromMs) return;
+        if (toMs && ts > toMs) return;
+
+        var isCredit = Object.prototype.hasOwnProperty.call(creditShareByItem, it.id);
+        var amount = isCredit ? creditShareByItem[it.id] : it.price;
+
+        var catId = 'common_general';
+        var catName = '';
+        if (it.categoryId) {
+          var cat = tab.categories.find(function (c) { return c.id === it.categoryId; });
+          if (cat) {
+            catId = cat.id;
+            catName = cat.name;
+          }
+        }
+        if (!catName) catName = tr ? tr('common_general') : 'General';
+
+        if (!catMap[catId]) catMap[catId] = { id: catId, name: catName, total: 0, count: 0 };
+        catMap[catId].total += amount;
+        catMap[catId].count++;
+
+        if (!tabMap[tab.id]) tabMap[tab.id] = { id: tab.id, name: tab.name, total: 0, count: 0 };
+        tabMap[tab.id].total += amount;
+        tabMap[tab.id].count++;
+
+        if (isCredit) creditRaw += amount;
+        else cashRaw += amount;
+        itemsCount++;
+      });
+    });
+
+    function toRows(map) {
+      return Object.keys(map).map(function (key) {
+        var row = map[key];
+        return { id: row.id, name: row.name, total: WM.utils.toNumber(row.total), count: row.count };
+      }).sort(function (a, b) {
+        if (b.total !== a.total) return b.total - a.total;
+        return a.name < b.name ? -1 : (a.name > b.name ? 1 : 0);
+      });
+    }
+
+    var subMap = {};
+    var subsMonthlyRaw = 0;
+    state.subscriptions.forEach(function (s) {
+      if (!s.active) return;
+      var monthly = WM.utils.calcSubscriptionMonthly(s.amount, s.period);
+      subsMonthlyRaw += monthly;
+      var key = normalizeName(s.name) || s.name;
+      if (!subMap[key]) subMap[key] = { name: s.name, monthly: 0 };
+      subMap[key].monthly += monthly;
+    });
+    var subscriptions = Object.keys(subMap).map(function (key) {
+      return { name: subMap[key].name, monthly: WM.utils.toNumber(subMap[key].monthly) };
+    }).sort(function (a, b) {
+      if (b.monthly !== a.monthly) return b.monthly - a.monthly;
+      return a.name < b.name ? -1 : (a.name > b.name ? 1 : 0);
+    });
+
+    var cashTotal = WM.utils.toNumber(cashRaw);
+    var creditTotal = WM.utils.toNumber(creditRaw);
+    return {
+      byCategory: toRows(catMap),
+      byTab: toRows(tabMap),
+      subscriptions: subscriptions,
+      subsMonthly: WM.utils.toNumber(subsMonthlyRaw),
+      cashTotal: cashTotal,
+      creditTotal: creditTotal,
+      grandTotal: WM.utils.toNumber(cashTotal + creditTotal),
+      itemsCount: itemsCount
+    };
+  }
+
   WM.storage = {
     load: load,
     getState: function () { return state; },
@@ -1851,6 +1968,7 @@
     calculateGlobalCredits: calculateGlobalCredits,
     calculateSubscriptionTotals: calculateSubscriptionTotals,
     calculateIncomeLoad: calculateIncomeLoad,
+    calculateAnalytics: calculateAnalytics,
 
     getPrefs: function () {
       if (!state.prefs) state.prefs = createDefaultPrefs();
@@ -2424,6 +2542,7 @@
         existing.categoryId = payload.categoryId;
         existing.price = WM.utils.toNumber(payload.price);
         existing.checked = !!payload.checked;
+        existing.checkedAt = existing.checked ? (existing.checkedAt || ts) : '';
         existing.priority = payload.priority || 'medium';
         existing.store = payload.store || WM.CONFIG.STORES[0];
         existing.link = WM.utils.sanitizeUrl(payload.link);
@@ -2440,6 +2559,7 @@
         title: payload.title.trim(),
         price: WM.utils.toNumber(payload.price),
         checked: !!payload.checked,
+        checkedAt: payload.checked ? ts : '',
         archived: false,
         archivedAt: '',
         archiveUpdatedAt: '',
@@ -2462,6 +2582,7 @@
       if (!found) return;
       var ts = nowIso();
       found.item.checked = !!checked;
+      found.item.checkedAt = checked ? (found.item.checkedAt || ts) : '';
       found.item.updatedAt = ts;
       var b = getBundleForItem(itemId);
       if (b && b.itemIds.length === 1) {
@@ -2652,6 +2773,7 @@
           it.bundleId = bundle.id;
           if (bundle.checked) {
             it.checked = true;
+            it.checkedAt = it.checkedAt || ts;
             it.updatedAt = ts;
           }
         }
@@ -2672,6 +2794,7 @@
         var found = findItemAcrossTabs(id);
         if (found) {
           found.item.checked = !!checked;
+          found.item.checkedAt = checked ? (found.item.checkedAt || ts) : '';
           found.item.updatedAt = ts;
         }
       });
@@ -2690,6 +2813,7 @@
           var found = findItemAcrossTabs(id);
           if (found) {
             found.item.checked = true;
+            found.item.checkedAt = found.item.checkedAt || ts;
             found.item.updatedAt = ts;
           }
         });

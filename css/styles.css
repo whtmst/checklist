@@ -281,6 +281,179 @@ body.modal-open {
   text-align: center;
 }
 
+/* Аналитика трат: CSS-полосы и один SVG-донат, без библиотек графиков */
+.analytics-period-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.analytics-period-row .form-label {
+  flex: 0 0 auto;
+}
+
+.analytics-period-row .select {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.analytics-kpi-grid .summary-value {
+  font-size: 18px;
+}
+
+.analytics-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.analytics-block {
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  background-color: var(--bg-surface);
+  padding: 12px;
+}
+
+.analytics-block-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.analytics-block-title {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.analytics-block-value {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-primary);
+  white-space: nowrap;
+}
+
+.analytics-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.analytics-bar-row {
+  display: grid;
+  grid-template-columns: minmax(90px, 1fr) 3fr auto;
+  gap: 8px;
+  align-items: center;
+}
+
+.analytics-bar-label {
+  font-size: 12.5px;
+  color: var(--text-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.analytics-bar-track {
+  height: 10px;
+  border-radius: 5px;
+  background: var(--bg-elevated);
+  overflow: hidden;
+}
+
+.analytics-bar-fill {
+  height: 100%;
+  background: var(--accent);
+  border-radius: 5px;
+}
+
+.analytics-bar-value {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--text-primary);
+  white-space: nowrap;
+}
+
+/* Палитра доната и легенды: шесть различимых цветов из токенов темы */
+.analytics-subs {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  --chart-1: var(--accent);
+  --chart-2: var(--ok);
+  --chart-3: var(--warn);
+  --chart-4: var(--prio-2-fg);
+  --chart-5: var(--text-muted);
+  --chart-6: var(--danger);
+}
+
+.analytics-donut {
+  width: 132px;
+  height: 132px;
+  flex: 0 0 auto;
+}
+
+.analytics-legend {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 140px;
+  flex: 1 1 160px;
+}
+
+.analytics-legend-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+}
+
+.analytics-legend-name {
+  color: var(--text-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex: 1 1 auto;
+}
+
+.analytics-legend-value {
+  font-family: var(--font-mono);
+  color: var(--text-primary);
+  white-space: nowrap;
+}
+
+.analytics-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  flex: 0 0 auto;
+  background: var(--text-muted);
+}
+
+.analytics-dot--1 { background: var(--chart-1); }
+.analytics-dot--2 { background: var(--chart-2); }
+.analytics-dot--3 { background: var(--chart-3); }
+.analytics-dot--4 { background: var(--chart-4); }
+.analytics-dot--5 { background: var(--chart-5); }
+.analytics-dot--6 { background: var(--chart-6); }
+
+@media (max-width: 600px) {
+  .analytics-bar-row {
+    grid-template-columns: minmax(70px, 1fr) 2fr auto;
+  }
+
+  .analytics-subs {
+    justify-content: center;
+  }
+}
+
 /* Кнопки */
 .btn {
   display: inline-flex;

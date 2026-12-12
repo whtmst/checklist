@@ -126,6 +126,50 @@ test('копирование категории не трогает бюджет
   assert.strictEqual(dst.categories[0].budget, 200);
 });
 
+test('checkedAt ставится при отметке и очищается при снятии', () => {
+  const WM = bootWM();
+  const st = WM.storage.replaceState({
+    tabs: [{ id: 't1', name: 'T', categories: [], items: [{ id: 'i1', title: 'X', price: 10 }] }]
+  });
+  WM.storage.toggleItemChecked('i1', true);
+  assert.ok(st.tabs[0].items[0].checkedAt);
+  WM.storage.toggleItemChecked('i1', false);
+  assert.strictEqual(st.tabs[0].items[0].checkedAt, '');
+});
+
+test('старая отмеченная позиция получает checkedAt из updatedAt', () => {
+  const WM = bootWM();
+  const st = WM.storage.replaceState({
+    tabs: [{ id: 't1', name: 'T', categories: [], items: [{ id: 'i1', title: 'X', checked: true, updatedAt: '2026-11-01T10:00:00.000Z' }] }]
+  });
+  assert.strictEqual(st.tabs[0].items[0].checkedAt, '2026-11-01T10:00:00.000Z');
+});
+
+test('отметка кредита ставит и снимает checkedAt у его позиций', () => {
+  const WM = bootWM();
+  WM.storage.replaceState({
+    tabs: [{ id: 't1', name: 'T', categories: [{ id: 'c1', name: 'C' }], items: [{ id: 'i1', categoryId: 'c1', title: 'X', price: 10 }] }],
+    creditBundles: [{ id: 'b1', type: 'installment', itemIds: ['i1'], months: 10, monthlyPayment: 1, totalAmount: 12 }]
+  });
+  WM.storage.toggleBundleChecked('b1', true);
+  assert.ok(WM.storage.findItemAcrossTabs('i1').item.checkedAt);
+  WM.storage.toggleBundleChecked('b1', false);
+  assert.strictEqual(WM.storage.findItemAcrossTabs('i1').item.checkedAt, '');
+});
+
+test('восстановление позиции из корзины не теряет checkedAt', () => {
+  const WM = bootWM();
+  WM.storage.replaceState({
+    tabs: [{ id: 't1', name: 'T', categories: [{ id: 'c1', name: 'C' }], items: [
+      { id: 'i1', categoryId: 'c1', title: 'X', price: 10, checked: true, checkedAt: '2026-11-05T10:00:00.000Z' }
+    ] }]
+  });
+  WM.storage.moveItemToTrash('i1');
+  const entry = WM.storage.getTrash().find((e) => e.kind === 'item');
+  WM.storage.restoreTrashEntry(entry.id);
+  assert.strictEqual(WM.storage.findItemAcrossTabs('i1').item.checkedAt, '2026-11-05T10:00:00.000Z');
+});
+
 test('архивная позиция не попадает в итоги сводки', () => {
   const WM = bootWM();
   const st = WM.storage.replaceState({

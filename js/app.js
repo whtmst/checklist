@@ -2124,6 +2124,16 @@
       setFinancePopoverOpen(false);
       openSubscriptionsModal();
     });
+    document.getElementById('financeOpenAnalyticsBtn').addEventListener('click', function () {
+      setFinancePopoverOpen(false);
+      var periodSel = document.getElementById('analyticsPeriodSelect');
+      if (periodSel) periodSel.value = 'month';
+      WM.render.renderAnalyticsModal('month');
+      openModal('analyticsModal');
+    });
+    document.getElementById('analyticsPeriodSelect').addEventListener('change', function () {
+      WM.render.renderAnalyticsModal(this.value);
+    });
     document.addEventListener('click', function (e) {
       if (e.target.closest && e.target.closest('#financeMenuWrap')) return;
       setFinancePopoverOpen(false);
