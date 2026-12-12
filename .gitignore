@@ -73,4 +73,5 @@ secrets/
 # ------------------------------------------------------------
 .agents/
 .superpowers/
+.taste-skill/
 skills-lock.json
