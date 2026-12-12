@@ -461,7 +461,7 @@
   "share_copy": "Kopyala",
   "share_copied": "Link kopyalandı",
   "share_too_long": "Link 1900 simvoldan uzundur və messencerdə göndərilməyə bilər.",
-  "share_length_hint": "Link bütün siyahını öz içində daşıyır, ona görə mövqe, qeyd və foto sayı ilə uzanır. Rahat hədd - 1900 simvol ({len} / 1900): bu, messencer mesajına sığır. Link daha uzundursa, .json faylını göndərin.",
+  "share_length_hint": "Link bütün siyahını öz içində daşıyır, ona görə mövqe, qeyd və foto sayı ilə uzanır. Rahat hədd - 1900 simvol ({len}): bu, messencer mesajına sığır. Link daha uzundursa, .json faylını göndərin.",
   "share_link_hidden": "Link messencerdə etibarlı göndərilmək üçün çox uzundur, ona görə gizlədilib. .json faylını yükləyib göndərin.",
   "share_download": ".json yüklə",
   "share_empty": "Bu vərəqdə hələ paylaşılacaq bir şey yoxdur",
