@@ -15,6 +15,7 @@
   "finance_load_line": "Load {p}% · Left {left}",
   "finance_load_empty": "Set income to see the load",
   "analytics_title": "Analytics",
+  "analytics_open_link": "Analytics of spending",
   "analytics_period": "Period",
   "analytics_period_month": "This month",
   "analytics_period_prev": "Last month",

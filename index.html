@@ -80,13 +80,6 @@
               </div>
               <button type="button" class="btn btn-secondary btn-sm" id="financeOpenSubscriptionsBtn" data-i18n="finance_open">Open</button>
             </div>
-            <div class="finance-row">
-              <div class="finance-row-main">
-                <span class="finance-row-label" data-i18n="analytics_title">Analytics</span>
-                <span class="finance-row-value" id="financeAnalyticsValue">0 ₼</span>
-              </div>
-              <button type="button" class="btn btn-secondary btn-sm" id="financeOpenAnalyticsBtn" data-i18n="finance_open">Open</button>
-            </div>
             <div class="finance-total">
               <span data-i18n="finance_total">Total per month</span>
               <span class="finance-total-value" id="financeTotalValue">0 ₼/mo</span>
@@ -97,6 +90,7 @@
               <button type="button" class="icon-action" id="editIncomeBtn" data-i18n-title="finance_edit_income" title="Edit income" aria-label="Edit income">✎</button>
             </div>
             <div class="finance-income-load" id="financeIncomeLoad"></div>
+            <button type="button" class="finance-link" id="financeOpenAnalyticsBtn" data-i18n="analytics_open_link">Analytics of spending</button>
           </div>
         </div>
         <button type="button" class="btn btn-ghost btn-icon" id="quickSyncBtn" data-i18n-title="nav_sync_title" title="Sync with cloud" aria-label="Sync">
@@ -425,7 +419,7 @@
 
   <!-- МОДАЛКА: Аналитика трат (категории, вкладки, подписки) -->
   <div class="modal-backdrop" id="analyticsModal" aria-hidden="true">
-    <div class="modal-box modal-box--wide" role="dialog" aria-modal="true" aria-labelledby="analyticsModalTitle">
+    <div class="modal-box modal-box--xl" role="dialog" aria-modal="true" aria-labelledby="analyticsModalTitle">
       <div class="modal-header">
         <div>
           <div class="section-kicker">ANALYTICS // SPENDING</div>

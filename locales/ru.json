@@ -15,6 +15,7 @@
   "finance_load_line": "Нагрузка {p}% · Остаток {left}",
   "finance_load_empty": "Укажите доход, чтобы видеть нагрузку",
   "analytics_title": "Аналитика",
+  "analytics_open_link": "Аналитика расходов",
   "analytics_period": "Период",
   "analytics_period_month": "Этот месяц",
   "analytics_period_prev": "Прошлый месяц",

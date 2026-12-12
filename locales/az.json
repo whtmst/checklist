@@ -15,6 +15,7 @@
   "finance_load_line": "Yük {p}% · Qalıq {left}",
   "finance_load_empty": "Yükü görmək üçün gəlir qeyd edin",
   "analytics_title": "Analitika",
+  "analytics_open_link": "Xərclərin analitikası",
   "analytics_period": "Dövr",
   "analytics_period_month": "Bu ay",
   "analytics_period_prev": "Keçən ay",

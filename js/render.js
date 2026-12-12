@@ -317,11 +317,6 @@
     var totalEl = document.getElementById('financeTotalValue');
     if (totalEl) totalEl.textContent = perMonth(WM.utils.monthlyFinanceTotal(credits.monthlyTotal, subs.monthly));
 
-    var analyticsEl = document.getElementById('financeAnalyticsValue');
-    if (analyticsEl) {
-      analyticsEl.textContent = fmt(WM.storage.calculateAnalytics(WM.utils.analyticsRange('month')).grandTotal);
-    }
-
     var load = WM.storage.calculateIncomeLoad();
     var incomeEl = document.getElementById('financeIncomeValue');
     if (incomeEl) incomeEl.textContent = fmt(load.income);

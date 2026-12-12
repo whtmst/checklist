@@ -238,8 +238,9 @@ body.modal-open {
   align-items: baseline;
   justify-content: space-between;
   gap: 10px;
-  padding-top: 8px;
-  border-top: 1px solid var(--border-subtle);
+  margin-top: 4px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border-default);
   font-size: 12.5px;
   color: var(--text-secondary);
 }
@@ -279,6 +280,35 @@ body.modal-open {
   padding: 0 2px;
   overflow-wrap: anywhere;
   text-align: center;
+}
+
+/* Тихая ссылка на аналитику внизу поповера, отдельно от денежных строк */
+.finance-link {
+  appearance: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 2px;
+  padding: 10px 2px 2px;
+  border: none;
+  border-top: 1px solid var(--border-default);
+  background: transparent;
+  color: var(--text-secondary);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.finance-link::after {
+  content: '→';
+  color: var(--accent);
+}
+
+.finance-link:hover {
+  color: var(--text-primary);
 }
 
 /* Аналитика трат: CSS-полосы и один SVG-донат, без библиотек графиков */
