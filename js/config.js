@@ -216,6 +216,31 @@
     getLocaleFormatDefaults: getLocaleFormatDefaults,
     getNumberSeparators: getNumberSeparators,
 
+    /* Диапазон периода аналитики по локальному времени; all - без границ */
+    analyticsRange: function (period, nowDate) {
+      if (period === 'all') return { fromMs: 0, toMs: 0 };
+      var now = nowDate instanceof Date ? nowDate : new Date();
+      var offset = period === 'prev' ? -1 : 0;
+      return {
+        fromMs: new Date(now.getFullYear(), now.getMonth() + offset, 1).getTime(),
+        toMs: new Date(now.getFullYear(), now.getMonth() + offset + 1, 0, 23, 59, 59, 999).getTime()
+      };
+    },
+
+    /* Длины сегментов доната: доли от суммы, сумма длин равна окружности */
+    donutLengths: function (values, circumference) {
+      var c = Number(circumference) || 0;
+      var list = Array.isArray(values) ? values : [];
+      var total = list.reduce(function (s, v) { return s + (Number(v) || 0); }, 0);
+      var used = 0;
+      return list.map(function (v) {
+        var raw = total > 0 ? c * (Number(v) || 0) / total : 0;
+        var len = Math.max(0, Math.min(raw, c - used));
+        used += len;
+        return len;
+      });
+    },
+
     /* Защита от XSS: разрешаем только безопасные http:// и https:// ссылки */
     sanitizeUrl: function (rawUrl) {
       var s = String(rawUrl || '').trim();

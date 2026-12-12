@@ -43,3 +43,12 @@ test('nextCreditPaymentDate: ближайший платёж не раньше �
   const futureIso = future.toISOString().slice(0, 10);
   assert.strictEqual(WM.utils.nextCreditPaymentDate(futureIso, 12), futureIso);
 });
+
+test('donutLengths: доли не выходят за окружность, сумма равна окружности', () => {
+  const WM = bootWM();
+  const lens = WM.utils.donutLengths([10, 10, 10], 100);
+  assert.strictEqual(lens.length, 3);
+  assert.ok(lens.every((v) => v >= 0));
+  assert.ok(Math.abs(lens.reduce((s, v) => s + v, 0) - 100) < 1e-9);
+  assert.deepStrictEqual(WM.utils.donutLengths([0, 5], 100), [0, 100]);
+});
