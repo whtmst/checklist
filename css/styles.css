@@ -4170,12 +4170,12 @@ a.badge-store-link:hover {
   min-width: 0;
 }
 
-/* Подсказка о длине share-ссылки: цвет по уровню, число уже внутри текста */
-.share-length-hint.is-over {
+/* Подсказка о длине share-ссылки: текст обычный, цвет по уровню только у числа */
+.share-length-value.is-over {
   color: var(--warn-text);
 }
 
-.share-length-hint.is-blocked {
+.share-length-value.is-blocked {
   color: var(--danger-text);
 }
 

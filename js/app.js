@@ -3398,11 +3398,17 @@
       document.getElementById('shareUrlInput').value = overHard ? '' : url;
       document.getElementById('shareUrlRow').classList.toggle('hidden', overHard);
       document.getElementById('shareCopyBtn').classList.toggle('hidden', overHard);
-      // Число длины встроено в предложение: отдельного счётчика и разделителя больше нет
+      // Число длины - отдельный span: краснеет только оно, текст подсказки остаётся обычным
       var hintEl = document.getElementById('shareLengthHint');
-      hintEl.textContent = WM.i18n.t('share_length_hint', { len: url.length });
-      hintEl.classList.toggle('is-over', overSoft && !overHard);
-      hintEl.classList.toggle('is-blocked', overHard);
+      var hintParts = WM.i18n.t('share_length_hint').split('{len}');
+      var valueClass = level === 'blocked' ? 'is-blocked' : (level === 'over' ? 'is-over' : '');
+      var valueSpan = document.createElement('span');
+      valueSpan.className = 'share-length-value' + (valueClass ? ' ' + valueClass : '');
+      valueSpan.textContent = url.length + ' / 1900';
+      hintEl.textContent = '';
+      hintEl.appendChild(document.createTextNode(hintParts[0] || ''));
+      hintEl.appendChild(valueSpan);
+      hintEl.appendChild(document.createTextNode(hintParts.slice(1).join('{len}') || ''));
       var tooLongText = document.getElementById('shareTooLongText');
       if (tooLongText) tooLongText.textContent = WM.i18n.t(overHard ? 'share_link_hidden' : 'share_too_long');
       document.getElementById('shareTooLong').classList.toggle('hidden', !overSoft);
