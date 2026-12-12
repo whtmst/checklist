@@ -4172,9 +4172,13 @@ a.badge-store-link:hover {
 
 .share-length-row {
   display: flex;
-  flex-wrap: wrap;
   align-items: baseline;
   gap: 4px 8px;
+}
+
+.share-length-row .form-hint {
+  flex: 1 1 0;
+  min-width: 0;
 }
 
 .share-length {
