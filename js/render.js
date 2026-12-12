@@ -319,7 +319,7 @@
 
     var analyticsEl = document.getElementById('financeAnalyticsValue');
     if (analyticsEl) {
-      analyticsEl.textContent = fmt(WM.storage.calculateAnalytics(analyticsRange('month')).grandTotal);
+      analyticsEl.textContent = fmt(WM.storage.calculateAnalytics(WM.utils.analyticsRange('month')).grandTotal);
     }
 
     var load = WM.storage.calculateIncomeLoad();
