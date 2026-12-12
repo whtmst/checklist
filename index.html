@@ -497,11 +497,7 @@
             <input type="text" class="input input-mono" id="shareUrlInput" readonly data-i18n-aria-label="share_title">
             <button type="button" class="btn btn-secondary" id="shareCopyBtn" data-i18n="share_copy">Copy</button>
           </div>
-          <div class="share-length-row">
-            <span class="share-length" id="shareLength"></span>
-            <span class="share-length-sep" aria-hidden="true">|</span>
-            <span class="form-hint" data-i18n="share_length_hint">The link carries the whole list inside it.</span>
-          </div>
+          <p class="form-hint share-length-hint" id="shareLengthHint">The link carries the whole list inside it.</p>
           <div class="share-too-long hidden" id="shareTooLong">
             <span id="shareTooLongText" data-i18n="share_too_long">The link is long and may not send in a messenger.</span>
             <button type="button" class="btn btn-secondary btn-sm" id="shareDownloadBtn" data-i18n="share_download">Download .json</button>
