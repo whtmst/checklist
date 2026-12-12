@@ -26,10 +26,10 @@ Masaüstü və mobil üçün adaptiv oflayn çeklist, alış-veriş izləyicisi 
 
 ## İmkanlar
 
-- **Tablar, kateqoriyalar və vahid «Hamısı» görünüşü**: alışları layihələr üzrə qruplaşdırın, bütün məzmunun ümumi siyahısına keçin - qlobal çeşidləmə, filtrlər, tablar arasında köçürmə/kopyalama və kreditləri ikiqat saymayan xülasə ilə.
-- **Kreditlər, taksitlər (0% taksit), Ninja və güzəşt müddəti**: aylıq yükün, artıq ödənişin, kart limitinin, ödəniş qrafikinin və ödənilməli dəqiq qalığın hesablanması. Ninja üçün müddətlər üzrə dərəcələr (3/6/12/18/22 ay) tənzimlənir, öz kredit növləriniz dəstəklənir, ödənilmiş kreditlər ayrıca «Ödənilmiş» filtri ilə göstərilir.
-- **Abunələr və «Maliyyə»**: aylıq və illik ekvivalent, KPI-lar, aktivlər filtri, gecikmə nişanı və zibil qutusu vasitəsilə silmə ilə daimi abunələrin (ay, il) ayrıca uçotu. Yuxarıdaki «Maliyyə» düyməsi kreditlər, abunələr və aylıq ümumi yekunu göstərir və lazımi pəncərəyə keçir.
-- **Özünüzə uyğunlaşdırma**: valyuta presetləri və öz simvolunuz, mağaza və abunələrin idarəsi (adlandırma, gizlətmə, silmə), daxili kredit növlərinin gizlədilməsi və öz növlərinizin yaradılması, kart limiti və aylıq gəlirlə kredit yükünün hesablanması.
+- **Tablar, kateqoriyalar və vahid «Hamısı» görünüşü**: alışları layihələr üzrə qruplaşdırın, bütün məzmunun ümumi siyahısına keçin - qlobal çeşidləmə, filtrlər, tablar arasında köçürmə/kopyalama və kreditləri ikiqat saymayan iki kartlı xülasə zolağı (ay üzrə sərbəst pul və siyahı tərəqqisi).
+- **Kreditlər, taksitlər (0% taksit), Ninja və güzəşt müddəti**: aylıq yükün, artıq ödənişin, kart limitinin, ödəniş qrafikinin və ödənilməli dəqiq qalığın hesablanması. İlk ödəniş növbəti aya düşdükdə, isteğe bağlı ilk ödəniş tarixi qrafiki müəyyən edir. Ninja üçün müddətlər üzrə dərəcələr (3/6/12/18/22 ay) tənzimlənir, öz kredit növləriniz dəstəklənir, ödənilmiş kreditlər ayrıca «Ödənilmiş» filtri ilə göstərilir.
+- **Abunələr və «Maliyyə»**: aylıq və illik ekvivalent, KPI-lar, aktivlər filtri, gecikmə nişanı və zibil qutusu vasitəsilə silmə ilə daimi abunələrin (ay, il) ayrıca uçotu. Yuxarıdaki «Maliyyə» düyməsi kreditlər, abunələr, aylıq ümumi yekun, gəlir yükü sətri və gəlirin redaktəsini göstərir, lazımi pəncərəyə keçir. Oradan da kompakt analitika açılır: kateqoriya və tablar üzrə xərclər, abunələr, nağd və kredit - bu ay, keçən ay və ya bütün vaxt üçün.
+- **Özünüzə uyğunlaşdırma**: valyuta presetləri və öz simvolunuz, mağaza və abunələrin idarəsi (adlandırma, gizlətmə, silmə), daxili kredit növlərinin gizlədilməsi və öz növlərinizin yaradılması, kart limiti və aylıq gəlir, tərəqqi zolağı və aşma vurğusu ilə kateqoriya büdcələri, həmçinin dilə uyğun, cihazda dəyişdirilə bilən rəqəm, pul, tarix və vaxt formatları.
 - **Sürətli axtarış (Spotlight `Ctrl+K` / `/`)**: filtr çipləri ilə (`Alınmayıb`, `Alınıb`, `Kreditdə`, `Nağd`) bütün tablarda ani axtarış.
 - **Çoxbuludlu sinxronizasiya (bir aktiv provayder seçimi)**:
   - **Local** - yalnız brauzerdə + `.json` əl ilə eksport/import və axıllı backup xatırlatması (`Off` / 7 / 14 / 30 gün, standart 14).
@@ -40,6 +40,7 @@ Masaüstü və mobil üçün adaptiv oflayn çeklist, alış-veriş izləyicisi 
 - **Tamamlanmış məzmun arxivi**: alınanları kartdaki bir düymə ilə və ya arxiv pəncərəsindən hamısını birdən arxivləşdirin - məzmun iş siyahılarından gizlədilir, amma tabını, kateqoriyasını, kreditini və qrafikini saxlayır, bir kliklə bərpa olunur. Arxiv pəncərəsində yekunlar görünür: say, nağd məbləğ və kreditdəki məzmunun sayı.
 - **Zibil qutusu və silmənin geri qaytarılması**: silinən məzmun, kateqoriyalar, tablar və kreditlər əvvəlcə zibil qutusuna düşür - hər varlıq ayrıca qeyddir, bildirişdən və ya zibil qutusu pəncərəsindən bir kliklə bərpa olunur (kateqoriya və tab öz qabığı ilə qayıdır, məzmunu zibil qutusunda qalır və ayrıca bərpa olunur), müddət üzrə avtomatik təmizləmə (7-365 gün, standart 30), Dropbox fotoları yalnız birdəfəlik təmizləmədə silinir.
 - **Oflayn rejim (PWA), sürətli əməliyyatlar və link qəbulu**: tətbiq internet olmadan işləyir, əlaqə bərpa olunanda müxtəlif cihazların dəyişikliklərini təkrar olmadan birləşdirir; ikona uzun basıldıqda `New item` və `Search` görünür, sistemin «Paylaş» menyusundan gələn link isə mənbə başlıq ötürübsə, URL və başlıq doldurulmuş formu açır.
+- **Paylaşılan siyahı - yalnız oxumaq üçün link**: alətlər panelindən cari tabdan seçilmiş kateqoriya və mövqeləri link kimi göndərin (məlumat `#fragment` içindədir, server onu görmür) və ya `.json` faylı kimi. İstəyə bağlı 8+ simvollu parol məzmunu AES-GCM ilə şifrələyir. Qəbul edən ön izləmə görür, hədəf tabı seçir və müəllif kimi və ya mövcud kateqoriyaya idxal edir. Ötürülür: adlar, qiymətlər, qeydlər, mağazalar, prioritetlər, işarələr və hər mövqe üçün ən çoxu bir https foto. İtirilir: kreditlər, arxiv, alış tarixi, Dropbox fotoları, ayarlar və tətbiqin qalan hissəsi. Linki olan hər kəs siyahını görəcək - parolu ayrıca göndərin.
 - **3 interfeys dili (`RU` / `EN` / `AZ`), avto mövzu (`auto` / işıqlı / tünd) və siyahı və ya kartın PDF çapı**: dil və mövzu hər cihazda bir-birindən asılı olmayaraq lokal saxlanılır. İlk açılışda qısa onborinq turu göstərilir.
 
 ---
@@ -114,6 +115,7 @@ Tokenlər və OAuth məlumatları brauzeri tərk etmir, yalnız seçdiyiniz prov
 │   ├── config.js       # Konfiqurasiya, kredit hesablamaları və XSS sanitizasiyası
 │   ├── storage.js      # Lokal yaddaş və avtomatik birləşdirmə alqoritmi
 │   ├── sync.js         # Çoxprovayderli sinxronizasiya (GitHub / GitLab / Dropbox)
+│   ├── share.js        # Paylaşılan siyahı linkləri: snapshot, sıxılma, AES-GCM
 │   ├── photos.js       # Müştəri tərəfdə WebP sıxılma, EXIF təmizliyi və Dropbox qovluqlarının təmizliyi
 │   ├── render.js       # İnterfeys renderinqi
 │   └── app.js          # Tətbiq məntiqi və hadisə işləyiciləri
@@ -129,7 +131,8 @@ Tokenlər və OAuth məlumatları brauzeri tərk etmir, yalnız seçdiyiniz prov
 ├── tests/              # node --test vahid testləri
 └── assets/
     ├── fonts/          # Lokal Finlandica şrifti
-    └── icons/          # PWA ikonkaları (192×192, 512×512)
+    ├── icons/          # PWA ikonkaları (192×192, 512×512)
+    └── screenshots/    # README ekran görüntüləri
 
 .github/
 ├── FUNDING.yml         # GitHub-da sponsorluq düyməsi

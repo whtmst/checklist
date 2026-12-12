@@ -26,10 +26,10 @@ A responsive offline checklist, purchase tracker and ledger for installments, cr
 
 ## Features
 
-- **Tabs, categories and a combined "All" view**: group purchases by project, switch to one list of every item with global sorting, filters, moving/copying between tabs and a summary that never double-counts credits.
+- **Tabs, categories and a combined "All" view**: group purchases by project, switch to one list of every item with global sorting, filters, moving/copying between tabs and a two-card summary strip (free money for the month and list progress) that never double-counts credits.
 - **Credits, installments (0% taksit), Ninja and grace period**: monthly load, overpayment, card limit, payment schedule and the exact amount left to pay. An optional first payment date drives the schedule when the first payment lands in a later month. Ninja rates are configured per term (3/6/12/18/22 months), custom credit types are supported, and repaid credits have their own "Repaid" filter.
 - **Subscriptions and "Finance"**: track recurring subscriptions (month, year) with a monthly and yearly equivalent, KPIs, an active filter, an overdue badge and deletion through the trash. The top "Finance" button shows credit, subscription and total monthly sums, the income load line, and a jump to the matching window; monthly income is edited from the same popover. The same popover opens a compact analytics window: spending by category and tab, subscriptions, cash vs credit, for this month, last month or all time.
-- **Tuned to you**: currency presets and a custom symbol, store and subscription management (rename, hide, delete), hiding built-in credit types and creating your own, card limit and monthly income tracking.
+- **Tuned to you**: currency presets and a custom symbol, store and subscription management (rename, hide, delete), hiding built-in credit types and creating your own, card limit and monthly income tracking, per-category budgets with a progress bar and overrun highlight, and money, date and time formats that follow the language with per-device overrides.
 - **Quick search (Spotlight `Ctrl+K` / `/`)**: instant search across all tabs with filter chips (`Not bought`, `Bought`, `In credit`, `Cash`).
 - **Multi-cloud sync (one active provider at a time)**:
   - **Local** - browser only, plus manual `.json` export/import and a smart backup reminder (`Off` / 7 / 14 / 30 days, default 14).
@@ -115,6 +115,7 @@ In the main **WM_CHECKLIST** app Dropbox sign-in is already configured and works
 │   ├── config.js       # Configuration, credit math and XSS sanitization
 │   ├── storage.js      # Local storage and auto-merge algorithm
 │   ├── sync.js         # Multi-provider sync (GitHub / GitLab / Dropbox)
+│   ├── share.js        # Read-only share links: snapshot, compression, AES-GCM
 │   ├── photos.js       # Client-side WebP compression, EXIF cleanup and Dropbox folder cleanup
 │   ├── render.js       # Interface rendering
 │   └── app.js          # App logic and event handlers
@@ -130,7 +131,8 @@ In the main **WM_CHECKLIST** app Dropbox sign-in is already configured and works
 ├── tests/              # node --test unit tests
 └── assets/
     ├── fonts/          # Local Finlandica font
-    └── icons/          # PWA icons (192×192, 512×512)
+    ├── icons/          # PWA icons (192×192, 512×512)
+    └── screenshots/    # README screenshots
 
 .github/
 ├── FUNDING.yml         # Sponsorship button on GitHub
