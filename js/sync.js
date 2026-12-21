@@ -720,10 +720,13 @@
       var hasRemoteTarget = (p === 'github' && !!settings.gistId) ||
         (p === 'gitlab' && !!settings.gitlabSnippetId) ||
         (p === 'dropbox');
+      // Неотправленная очистка: сначала уходит она, иначе слияние вернёт удалённое
+      var clearPending = WM.storage.hasClearPending ? WM.storage.hasClearPending() : false;
 
-      if (mergeBeforePush && hasRemoteTarget) {
+      if (mergeBeforePush && hasRemoteTarget && !clearPending) {
         var remoteRes = await fetchActiveRemoteState(true);
-        if (!remoteRes.notModified && remoteRes.state) {
+        // У сброса нечего сливать: его пустое состояние сбросило бы локальные настройки
+        if (!remoteRes.notModified && remoteRes.state && !WM.storage.isResetState(remoteRes.state)) {
           WM.storage.mergeRemoteState(remoteRes.state);
           merged = true;
         }
@@ -734,6 +737,7 @@
       else if (p === 'gitlab') data = await pushToGitLab();
       else if (p === 'dropbox') data = await pushToDropbox();
 
+      if (WM.storage.clearClearPending) WM.storage.clearClearPending();
       setPendingChanges(false);
       if (data && typeof data === 'object') data._merged = merged;
       return data;
@@ -783,6 +787,14 @@
     }
   }
 
+  /* Авто-пул: обычные изменения сливаем, явную очистку применяем, без изменений пропускаем */
+  function decidePullAction(info) {
+    if (!info || !info.hasRemote) return 'skip';
+    if (info.sameUpdatedAt) return 'skip';
+    if (info.remoteLooksReset) return 'replace';
+    return 'merge';
+  }
+
   async function checkForRemoteUpdates(force) {
     var p = getProvider();
     if (p === 'local' || !isConnected() || !settings.autoSync) return false;
@@ -814,11 +826,30 @@
 
       var localUpdatedAt = WM.storage.getState().updatedAt || '';
       var remoteUpdatedAt = res.state.updatedAt || '';
-      if (remoteUpdatedAt && remoteUpdatedAt === localUpdatedAt) {
-        return false;
+      // Замена очисткой допустима, только если облако действительно новее локального
+      var remoteIsNewer = !localUpdatedAt || (!!remoteUpdatedAt && remoteUpdatedAt > localUpdatedAt);
+      var remoteLooksReset = WM.storage.isResetState(res.state);
+      var action = decidePullAction({
+        hasRemote: true,
+        sameUpdatedAt: !!(remoteUpdatedAt && remoteUpdatedAt === localUpdatedAt),
+        remoteLooksReset: remoteLooksReset && remoteIsNewer
+      });
+      if (action === 'skip') return false;
+      if (action === 'merge') {
+        // Push нужен, только если локальное было новее облака. Иначе после слияния
+        // принимаем удалённую отметку: безусловный push гонял бы два устройства
+        // по кругу, потому что каждое слияние меняет updatedAt.
+        var localWasAhead = !remoteUpdatedAt || !localUpdatedAt || localUpdatedAt > remoteUpdatedAt;
+        // Старый сброс не сливаем: его пустые вкладки и настройки по умолчанию затёрли бы локальные
+        if (!remoteLooksReset) WM.storage.mergeRemoteState(res.state);
+        if (localWasAhead) {
+          await pushToCloud(false);
+        } else {
+          WM.storage.adoptRemoteTimestamp(remoteUpdatedAt);
+        }
+      } else {
+        WM.storage.replaceState(res.state, true);
       }
-
-      WM.storage.replaceState(res.state, true);
       saveSettings({ lastSyncAt: new Date().toISOString() });
       return true;
     } catch (e) {
@@ -830,8 +861,11 @@
 
   function scheduleAutoPush(onStatusChange) {
     var p = getProvider();
-    if (p === 'local' || !isConnected() || !settings.autoSync) return;
+    // В local-режиме флаг только копился бы и протёк в следующий провайдер
+    if (p === 'local') return;
+    // Флаг нужен до проверок: иначе правка офлайн или без токена не попадёт в облако позже
     setPendingChanges(true);
+    if (!isConnected() || !settings.autoSync) return;
 
     if (typeof navigator !== 'undefined' && navigator.onLine === false) {
       if (onStatusChange) {
@@ -927,6 +961,7 @@
     deleteDropboxPath: deleteDropboxPath,
     pushToCloud: pushToCloud,
     pullFromCloud: pullFromCloud,
+    decidePullAction: decidePullAction,
     pushToGist: pushToCloud,
     pullFromGist: pullFromCloud,
     checkForRemoteUpdates: checkForRemoteUpdates,

@@ -14,6 +14,8 @@
   var BACKUP_REMINDER_LABEL_KEYS = { 0: 'gen_backup_off', 7: 'gen_backup_7', 14: 'gen_backup_14', 30: 'gen_backup_30' };
   var DAY_MS = 24 * 60 * 60 * 1000;
   var TRASH_PURGED_TTL_MS = Math.max.apply(null, TRASH_RETENTION_DAYS) * DAY_MS + TOMBSTONE_TTL_MS;
+  /* Маркер: «Очистить всё» ещё не отправлено в облако, push не должен сливать удалённое обратно */
+  var CLEAR_PENDING_KEY = 'wm_checklist_clear_pending_v1';
 
   function nowIso() {
     return new Date().toISOString();
@@ -1012,6 +1014,30 @@
     });
   }
 
+  /* Намеренно очищенное состояние: одна пустая вкладка и никаких данных.
+     Сырые следы данных проверяем до санитизации: осиротевший кредит, tombstone
+     или запись корзины не должны выглядеть как сброс. Мусор без вкладок тоже не сброс. */
+  function isResetState(raw) {
+    var src = (raw && typeof raw === 'object') ? raw : {};
+    if (!Array.isArray(src.tabs) || src.tabs.length !== 1) return false;
+
+    function hasRawEntries(val) {
+      if (val === undefined || val === null) return false;
+      if (!Array.isArray(val)) return true; // неизвестная форма - считаем данными
+      return val.length > 0;
+    }
+
+    if (hasRawEntries(src.creditBundles) || hasRawEntries(src.subscriptions) || hasRawEntries(src.trash)) return false;
+    if (src.deleted && Object.keys(src.deleted).length > 0) return false;
+    if (src.trashPurged && Object.keys(src.trashPurged).length > 0) return false;
+    if (String(src.trashClearedAt || '').trim()) return false;
+
+    var s = sanitizeState(raw);
+    if (s.creditBundles.length > 0 || s.subscriptions.length > 0 || s.trash.length > 0) return false;
+    if (s.tabs.length !== 1) return false;
+    return s.tabs[0].items.length === 0 && s.tabs[0].categories.length === 0;
+  }
+
   var state = createDefaultState();
   var onChangeListeners = [];
   /* Сбой записи в localStorage: подписчики узнают о квоте и других ошибках */
@@ -1452,11 +1478,15 @@
     return lastNonAllTabId;
   }
 
+  /* Текст, который эта вкладка последней записала: расхождение с диском значит, что писала другая вкладка */
+  var lastSavedText = null;
+
   function load() {
     try {
       var text = localStorage.getItem(WM.CONFIG.STORAGE_KEY);
       if (text) {
         state = sanitizeState(JSON.parse(text));
+        lastSavedText = text;
         return state;
       }
     } catch (e) {}
@@ -1464,13 +1494,41 @@
     return state;
   }
 
-  function persist(skipNotify, keepUpdatedAt) {
+  /* Перед записью забираем чужие правки из localStorage, иначе эта вкладка их перетрёт */
+  function mergeDiskBeforePersist() {
+    var text;
+    try { text = localStorage.getItem(WM.CONFIG.STORAGE_KEY); } catch (e) { return; }
+    if (!text || text === lastSavedText) return;
+    var disk;
+    try { disk = JSON.parse(text); } catch (e) { return; }
+    if (!disk || typeof disk !== 'object') return;
+    if (isResetState(disk)) {
+      // Намеренный сброс применяем только если он новее; старый не должен
+      // сбрасывать настройки и добавлять пустую вкладку
+      if (parseTs(disk.updatedAt) > parseTs(state.updatedAt)) state = sanitizeState(disk);
+      return;
+    }
+    state = mergeStates(state, disk);
+  }
+
+  function hasClearPending() {
+    try { return localStorage.getItem(CLEAR_PENDING_KEY) === '1'; } catch (e) { return false; }
+  }
+
+  function clearClearPending() {
+    try { localStorage.removeItem(CLEAR_PENDING_KEY); } catch (e) {}
+  }
+
+  function persist(skipNotify, keepUpdatedAt, skipDiskMerge) {
+    if (!skipDiskMerge) mergeDiskBeforePersist();
     if (!keepUpdatedAt) {
       state.updatedAt = nowIso();
     }
     var saved = true;
     try {
-      localStorage.setItem(WM.CONFIG.STORAGE_KEY, JSON.stringify(state));
+      var text = JSON.stringify(state);
+      localStorage.setItem(WM.CONFIG.STORAGE_KEY, text);
+      lastSavedText = text;
       lastPersistError = null;
     } catch (e) {
       // Данные остаются в памяти, интерфейс продолжает работать
@@ -2432,16 +2490,30 @@
       } catch (e) {}
     },
 
+    isResetState: isResetState,
+
+    /* Маркер неотправленной очистки: storage владеет ключом, sync только спрашивает */
+    hasClearPending: hasClearPending,
+    clearClearPending: clearClearPending,
+
     replaceState: function (newRaw, skipSyncNotify) {
       state = sanitizeState(newRaw);
-      persist(skipSyncNotify, true);
+      persist(skipSyncNotify, true, true);
       return state;
     },
 
     mergeRemoteState: function (remoteRaw) {
       state = mergeStates(state, remoteRaw);
-      persist(true, true);
+      persist(true, true, true);
       return state;
+    },
+
+    /* После слияния с более новым облаком: локальная отметка принимает удалённую,
+       иначе следующая проверка снова сочтёт локальное новее и отправит push */
+    adoptRemoteTimestamp: function (ts) {
+      if (!ts) return;
+      state.updatedAt = String(ts);
+      persist(true, true);
     },
 
     /* Слияние файла с сохранением локальных настроек, мета-полей и активной вкладки */
@@ -2460,13 +2532,15 @@
         ? activeTabId
         : state.tabs[0].id;
       // Уведомляем подписчиков: импорт должен попасть в авто-отправку, иначе облако затрёт его
-      persist(false, true);
+      persist(false, true, true);
       return state;
     },
 
     resetAll: function () {
+      // Пока очистка не ушла в облако, push не должен сливать удалённое обратно
+      try { localStorage.setItem(CLEAR_PENDING_KEY, '1'); } catch (e) {}
       state = createDefaultState();
-      persist(false, false);
+      persist(false, false, true);
       return state;
     },
 
