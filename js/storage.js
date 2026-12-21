@@ -1503,9 +1503,9 @@
     try { disk = JSON.parse(text); } catch (e) { return; }
     if (!disk || typeof disk !== 'object') return;
     if (isResetState(disk)) {
-      // Намеренный сброс применяем только если он новее; старый не должен
-      // сбрасывать настройки и добавлять пустую вкладку
-      if (parseTs(disk.updatedAt) > parseTs(state.updatedAt)) state = sanitizeState(disk);
+      // Намеренный сброс применяем, если он не старше; при равенстве отметок побеждает
+      // явная очистка, иначе старая вкладка воскресила бы удалённое в ту же миллисекунду
+      if (parseTs(disk.updatedAt) >= parseTs(state.updatedAt)) state = sanitizeState(disk);
       return;
     }
     state = mergeStates(state, disk);
