@@ -29,6 +29,7 @@
   var archivePayFilter = '';
   var viewingItemId = null;
   var toastTimer = null;
+  var lastStorageLevel = '';
   var newItemDraft = null;
   var formSnapshots = {};
   var drawerGalleryUrls = [];
@@ -1695,6 +1696,27 @@
           el.removeAttribute('inert');
         }
       }
+    } catch (e) {}
+  }
+
+  /* Предупреждение о заполнении хранилища: пороги от реального localStorage */
+  function checkStoragePressure(force) {
+    if (!navigator.storage || typeof navigator.storage.estimate !== 'function') return;
+    try {
+      navigator.storage.estimate().then(function (est) {
+        var used = WM.utils.storageBytes(localStorage);
+        var quota = WM.utils.storageQuotaBytes(est && est.quota);
+        var level = WM.utils.storagePressure(used, quota);
+        var show = WM.utils.shouldWarnStorage(level, lastStorageLevel, force);
+        // Уровень обновляем всегда: после 'ok' следующий warn снова покажется
+        lastStorageLevel = level;
+        WM.storage.setStorageWarnLevel(level);
+        if (!show) return;
+        showToast(WM.i18n.t(level === 'danger' ? 'toast_storage_danger' : 'toast_storage_warn', {
+          used: WM.utils.megabytes(used),
+          quota: WM.utils.megabytes(quota)
+        }));
+      }).catch(function () {});
     } catch (e) {}
   }
 
@@ -3649,6 +3671,22 @@
     WM.storage.onChange(function () {
       WM.sync.scheduleAutoPush(setSyncStatus);
     });
+
+    // Постоянное хранилище и предупреждения о нехватке места
+    if (navigator.storage && typeof navigator.storage.persist === 'function') {
+      try { navigator.storage.persist().catch(function () {}); } catch (e) {}
+    }
+    // Последний показанный уровень с прошлой сессии; ошибки до подписки не теряем
+    lastStorageLevel = WM.storage.getStorageWarnLevel();
+    WM.storage.onPersistError(function () {
+      // Откладываем на конец задачи: иначе тост действия с сообщением об успехе затрёт ошибку
+      setTimeout(function () { showToast(WM.i18n.t('toast_storage_save_failed')); }, 0);
+      checkStoragePressure(true);
+    });
+    if (WM.storage.getLastPersistError()) {
+      setTimeout(function () { showToast(WM.i18n.t('toast_storage_save_failed')); }, 0);
+    }
+    checkStoragePressure(false);
 
     // Автоочистка корзины по сроку: фото Dropbox удаляются только здесь
     deleteTrashPhotos(WM.storage.purgeExpiredTrash());

@@ -1014,6 +1014,11 @@
 
   var state = createDefaultState();
   var onChangeListeners = [];
+  /* Сбой записи в localStorage: подписчики узнают о квоте и других ошибках */
+  var persistErrorListeners = [];
+  var lastPersistError = null;
+  /* Последний показанный уровень заполнения хранилища */
+  var STORAGE_WARN_KEY = 'wm_checklist_storage_level_v1';
   var lastNonAllTabId = '';
   var lastRestoreParents = { category: '', tab: '' };
 
@@ -1463,12 +1468,24 @@
     if (!keepUpdatedAt) {
       state.updatedAt = nowIso();
     }
+    var saved = true;
     try {
       localStorage.setItem(WM.CONFIG.STORAGE_KEY, JSON.stringify(state));
-    } catch (e) {}
+      lastPersistError = null;
+    } catch (e) {
+      // Данные остаются в памяти, интерфейс продолжает работать
+      saved = false;
+      var repeated = !!lastPersistError;
+      lastPersistError = { at: nowIso(), key: WM.CONFIG.STORAGE_KEY, error: String(e && e.name || e) };
+      // Подписчиков дёргаем только на первой ошибке серии, чтобы не спамить тостами
+      if (!repeated) {
+        persistErrorListeners.forEach(function (fn) { fn(lastPersistError); });
+      }
+    }
     if (!skipNotify) {
       onChangeListeners.forEach(function (fn) { fn(state); });
     }
+    return saved;
   }
 
   function isAllTabActive() {
@@ -2394,6 +2411,25 @@
 
     onChange: function (fn) {
       onChangeListeners.push(fn);
+    },
+
+    /* Подписка на ошибки записи в localStorage (например, переполнение квоты) */
+    onPersistError: function (fn) {
+      if (typeof fn === 'function') persistErrorListeners.push(fn);
+    },
+
+    getLastPersistError: function () { return lastPersistError; },
+
+    /* Последний показанный уровень заполнения: чтобы не повторять тост после перезагрузки */
+    getStorageWarnLevel: function () {
+      try { return localStorage.getItem(STORAGE_WARN_KEY) || ''; } catch (e) { return ''; }
+    },
+
+    setStorageWarnLevel: function (level) {
+      try {
+        if (level && level !== 'ok') localStorage.setItem(STORAGE_WARN_KEY, level);
+        else localStorage.removeItem(STORAGE_WARN_KEY);
+      } catch (e) {}
     },
 
     replaceState: function (newRaw, skipSyncNotify) {

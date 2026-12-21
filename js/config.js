@@ -10,6 +10,9 @@
     STORAGE_KEY: 'wm_checklist_state_v1',
     SETTINGS_KEY: 'wm_checklist_settings_v1',
     THEME_KEY: 'wm_checklist_theme_v1',
+    /* Хранилище: размер мегабайта и консервативный лимит localStorage */
+    MB_BYTES: 1024 * 1024,
+    LOCAL_STORAGE_QUOTA_BYTES: 5 * 1024 * 1024,
     GIST_FILENAME: 'wm-checklist-data.json',
     GIST_DESCRIPTION: 'WM_CHECKLIST - personal checklist (auto-sync)',
     GITLAB_SNIPPET_TITLE: 'WM_CHECKLIST Data',
@@ -292,6 +295,49 @@
       if (n > WM.CONFIG.SHARE_HARD_LIMIT) return 'blocked';
       if (n > WM.CONFIG.SHARE_SOFT_LIMIT) return 'over';
       return 'ok';
+    },
+
+    /* Уровень заполнения хранилища для предупреждений */
+    storagePressure: function (used, quota) {
+      var u = Number(used) || 0;
+      var q = Number(quota) || 0;
+      if (q <= 0) return 'ok';
+      var ratio = u / q;
+      if (ratio >= 0.9) return 'danger';
+      if (ratio >= 0.7) return 'warn';
+      return 'ok';
+    },
+
+    /* Реальный размер localStorage в байтах: ключи и значения считаем как UTF-16 */
+    storageBytes: function (storage) {
+      if (!storage || typeof storage.length !== 'number' || typeof storage.key !== 'function') return 0;
+      var total = 0;
+      for (var i = 0; i < storage.length; i++) {
+        var k = storage.key(i);
+        if (k === null) continue;
+        var v = storage.getItem(k) || '';
+        total += (String(k).length + String(v).length) * 2;
+      }
+      return total;
+    },
+
+    /* Квота для порогов: estimate() отдаёт квоту всего origin, она намного больше localStorage */
+    storageQuotaBytes: function (reported) {
+      var cap = WM.CONFIG.LOCAL_STORAGE_QUOTA_BYTES;
+      var q = Number(reported) || 0;
+      return q > 0 ? Math.min(q, cap) : cap;
+    },
+
+    /* Целые мегабайты для текста предупреждения */
+    megabytes: function (bytes) {
+      var n = Number(bytes) || 0;
+      return Math.max(0, Math.round(n / WM.CONFIG.MB_BYTES)).toString();
+    },
+
+    /* Показывать ли предупреждение: ok молчит, тот же уровень - только по force */
+    shouldWarnStorage: function (level, lastLevel, force) {
+      if (level === 'ok') return false;
+      return !!force || level !== lastLevel;
     },
 
     getCurrency: function () {

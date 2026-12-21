@@ -18,10 +18,10 @@ function resetWM() {
   });
 }
 
-function bootWM() {
+function bootWM(storage) {
   resetWM();
   global.window = {};
-  global.localStorage = makeLocalStorage();
+  global.localStorage = storage || makeLocalStorage();
   require('../../js/i18n.js');
   require('../../js/config.js');
   require('../../js/storage.js');
