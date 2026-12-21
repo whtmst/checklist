@@ -31,6 +31,7 @@
   var toastTimer = null;
   var lastStorageLevel = '';
   var newItemDraft = null;
+  var pendingImportText = '';
   var formSnapshots = {};
   var drawerGalleryUrls = [];
   var drawerGalleryIdx = 0;
@@ -473,6 +474,8 @@
       var openPwd = document.getElementById('shareOpenPasswordInput');
       if (openPwd) openPwd.value = '';
     }
+    // Отмена (крестик, Escape, фон) не должна оставлять файл к применению
+    if (id === 'importConfirmModal') pendingImportText = '';
     m.classList.remove('open');
     m.setAttribute('aria-hidden', 'true');
     updateBodyScrollLock();
@@ -3177,11 +3180,14 @@
       if (!file) return;
       var reader = new FileReader();
       reader.onload = function () {
+        var text = String(reader.result || '');
         try {
-          WM.sync.importJsonText(String(reader.result || ''));
-          refreshUI();
-          closeModal('syncModal');
-          showToast(WM.i18n.t('toast_json_imported'));
+          var parsed = JSON.parse(text);
+          if (!parsed || !Array.isArray(parsed.tabs)) throw new Error(WM.i18n.t('err_bad_json'));
+          pendingImportText = text;
+          var itemCount = parsed.tabs.reduce(function (s, t) { return s + (Array.isArray(t.items) ? t.items.length : 0); }, 0);
+          document.getElementById('importConfirmSummary').textContent = WM.i18n.t('import_confirm_summary', { tabs: String(parsed.tabs.length), items: String(itemCount) });
+          openModal('importConfirmModal');
         } catch (err) {
           showToast(WM.i18n.t('toast_error_prefix', { msg: err.message }));
         }
@@ -3189,6 +3195,25 @@
       reader.readAsText(file);
       e.target.value = '';
     });
+
+    /* Применяет выбранный файл один раз: текст забирается до закрытия модалки */
+    function applyPendingImport(mode) {
+      if (!pendingImportText) return;
+      var text = pendingImportText;
+      pendingImportText = '';
+      closeModal('importConfirmModal');
+      try {
+        WM.sync.importJsonText(text, mode);
+        refreshUI();
+        showToast(WM.i18n.t(mode === 'merge' ? 'toast_import_merged' : 'toast_json_imported'));
+      } catch (err) {
+        showToast(WM.i18n.t('toast_error_prefix', { msg: err.message }));
+      }
+    }
+
+    document.getElementById('importMergeBtn').addEventListener('click', function () { applyPendingImport('merge'); });
+    document.getElementById('importReplaceBtn').addEventListener('click', function () { applyPendingImport('replace'); });
+    document.getElementById('importCancelBtn').addEventListener('click', function () { closeModal('importConfirmModal'); });
 
     document.getElementById('copyJsonBtn').addEventListener('click', async function () {
       var text = JSON.stringify(WM.storage.getState(), null, 2);

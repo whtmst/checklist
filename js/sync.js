@@ -895,12 +895,14 @@
     try { localStorage.setItem('wm_checklist_last_backup_v1', String(Date.now())); } catch (e) {}
   }
 
-  function importJsonText(text) {
+  /* mode: 'replace' (по умолчанию) затирает состояние, 'merge' сливает файл с текущими данными */
+  function importJsonText(text, mode) {
     var parsed = JSON.parse(text);
     if (!parsed || typeof parsed !== 'object' || !Array.isArray(parsed.tabs)) {
       throw new Error(WM.i18n.t('err_bad_json'));
     }
-    WM.storage.replaceState(parsed, false);
+    if (mode === 'merge') WM.storage.mergeImportedState(parsed);
+    else WM.storage.replaceState(parsed, false);
     return parsed;
   }
 

@@ -1288,6 +1288,26 @@
     </div>
   </div>
 
+  <!-- МОДАЛКА: Подтверждение импорта JSON (заменить / слить / отмена) -->
+  <div class="modal-backdrop" id="importConfirmModal" aria-hidden="true">
+    <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="importConfirmTitle">
+      <div class="modal-header">
+        <h3 id="importConfirmTitle" data-i18n="import_confirm_title">Import .json</h3>
+        <button type="button" class="modal-close" data-close-modal="importConfirmModal" data-i18n-aria-label="common_close">✕</button>
+      </div>
+      <div class="modal-form">
+        <p class="form-hint" id="importConfirmSummary"></p>
+        <div class="modal-actions modal-actions--split">
+          <button type="button" class="btn btn-ghost" id="importCancelBtn" data-i18n="btn_cancel">Cancel</button>
+          <div class="modal-actions-right">
+            <button type="button" class="btn btn-secondary" id="importMergeBtn" data-i18n="import_confirm_merge">Merge</button>
+            <button type="button" class="btn btn-accent" id="importReplaceBtn" data-i18n="import_confirm_replace">Replace</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- МОДАЛКА: Добавить / Редактировать подписку (после настроек, чтобы Escape закрывал её первой) -->
   <div class="modal-backdrop" id="subscriptionModal" aria-hidden="true">
     <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="subscriptionModalTitle">

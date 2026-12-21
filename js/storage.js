@@ -2444,6 +2444,26 @@
       return state;
     },
 
+    /* Слияние файла с сохранением локальных настроек, мета-полей и активной вкладки */
+    mergeImportedState: function (raw) {
+      var prefs = state.prefs;
+      var activeTabId = state.activeTabId;
+      var cardLimit = state.cardLimit;
+      var monthlyIncome = state.monthlyIncome;
+      var metaUpdatedAt = state.metaUpdatedAt;
+      state = mergeStates(state, raw);
+      state.prefs = prefs;
+      state.cardLimit = cardLimit;
+      state.monthlyIncome = monthlyIncome;
+      state.metaUpdatedAt = metaUpdatedAt;
+      state.activeTabId = (activeTabId === WM.CONFIG.ALL_TAB_ID || state.tabs.some(function (t) { return t.id === activeTabId; }))
+        ? activeTabId
+        : state.tabs[0].id;
+      // Уведомляем подписчиков: импорт должен попасть в авто-отправку, иначе облако затрёт его
+      persist(false, true);
+      return state;
+    },
+
     resetAll: function () {
       state = createDefaultState();
       persist(false, false);
