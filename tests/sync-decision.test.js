@@ -25,6 +25,32 @@ test('decidePullAction: правила', () => {
   assert.strictEqual(decide({ hasRemote: true, sameUpdatedAt: false, remoteLooksReset: true }), 'replace');
 });
 
+test('равные updatedAt пропускают пул: локальное считается актуальным', () => {
+  const WM = bootSync();
+  assert.strictEqual(WM.sync.decidePullAction({ hasRemote: true, sameUpdatedAt: true, remoteLooksReset: false }), 'skip');
+});
+
+test('офлайн: пул не запускается', async () => {
+  const WM = bootSync();
+  WM.sync.saveSettings({ provider: 'github', token: 't', gistId: 'g1', autoSync: true });
+  const original = Object.getOwnPropertyDescriptor(global, 'navigator');
+  const originalDoc = global.document;
+  Object.defineProperty(global, 'navigator', { value: { onLine: false }, configurable: true, writable: true });
+  global.document = { hidden: false };
+  const calls = [];
+  mockFetch({ updatedAt: '2030-01-01T00:00:00.000Z', tabs: [] }, calls, WM.CONFIG.GIST_FILENAME);
+  try {
+    const result = await WM.sync.checkForRemoteUpdates(true);
+    assert.strictEqual(result, false);
+    assert.deepStrictEqual(calls, []);
+  } finally {
+    if (original) Object.defineProperty(global, 'navigator', original);
+    else delete global.navigator;
+    if (originalDoc) global.document = originalDoc;
+    else delete global.document;
+  }
+});
+
 test('isResetState: tombstone, мусор и не-массивы не считаются сбросом', () => {
   const WM = bootWM();
   const emptyTab = { tabs: [{ id: 't1', name: 'Main', categories: [], items: [] }] };

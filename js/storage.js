@@ -1494,6 +1494,83 @@
     return state;
   }
 
+  /* После намеренного сброса в другой вкладке: база - сам сброс, а из памяти
+     возвращаем только сущности, отредактированные строго позже сброса.
+     Иначе старая вкладка воскресила бы всё удалённое одной поздней правкой. */
+  function reapplyNewerThanReset(resetRaw, memoryRaw) {
+    var base = sanitizeState(resetRaw);
+    var memory = sanitizeState(memoryRaw);
+    var resetTs = parseTs(base.updatedAt);
+    var merged = mergeStates(memory, base);
+    var baseTabIds = {};
+    var baseCatIds = {};
+    base.tabs.forEach(function (t) {
+      baseTabIds[t.id] = true;
+      t.categories.forEach(function (c) { baseCatIds[c.id] = true; });
+    });
+
+    // Оригинальные отметки: слияние поднимает updatedAt спасённых сущностей до «сейчас»,
+    // и по ним нельзя отличить старую запись от правки, сделанной после сброса
+    var memoryItemTs = {};
+    var memoryCatTs = {};
+    var memoryTabTs = {};
+    memory.tabs.forEach(function (t) {
+      memoryTabTs[t.id] = parseTs(t.updatedAt);
+      t.categories.forEach(function (c) { memoryCatTs[c.id] = parseTs(c.updatedAt); });
+      t.items.forEach(function (it) { memoryItemTs[it.id] = parseTs(it.updatedAt); });
+    });
+
+    var keptItemIds = {};
+    merged.tabs.forEach(function (t) {
+      t.items = t.items.filter(function (it) {
+        var ts = memoryItemTs[it.id] !== undefined ? memoryItemTs[it.id] : parseTs(it.updatedAt);
+        if (ts <= resetTs) return false;
+        keptItemIds[it.id] = true;
+        return true;
+      });
+      t.categories = t.categories.filter(function (c) {
+        if (baseCatIds[c.id]) return true;
+        var ts = memoryCatTs[c.id] !== undefined ? memoryCatTs[c.id] : 0;
+        if (ts > resetTs) return true;
+        // Категория нужна живой позиции, даже если сама старше сброса
+        return t.items.some(function (it) { return it.categoryId === c.id; });
+      });
+    });
+
+    merged.tabs = merged.tabs.filter(function (t) {
+      if (baseTabIds[t.id]) return true;
+      var ts = memoryTabTs[t.id] !== undefined ? memoryTabTs[t.id] : parseTs(t.updatedAt);
+      if (ts > resetTs) return true;
+      return t.items.length > 0 || t.categories.length > 0;
+    });
+    if (merged.tabs.length === 0) merged.tabs = base.tabs;
+    if (!merged.tabs.some(function (t) { return t.id === merged.activeTabId; })) {
+      merged.activeTabId = merged.tabs[0].id;
+    }
+
+    merged.creditBundles = merged.creditBundles.filter(function (b) {
+      if (parseTs(b.updatedAt) <= resetTs) return false;
+      b.itemIds = b.itemIds.filter(function (id) { return !!keptItemIds[id]; });
+      return b.itemIds.length > 0;
+    });
+
+    merged.subscriptions = merged.subscriptions.filter(function (s) {
+      return parseTs(s.updatedAt) > resetTs;
+    });
+
+    // Корзина, отметки очистки и tombstone до сброса не возвращаются
+    merged.trash = merged.trash.filter(function (entry) { return parseTs(entry.deletedAt) > resetTs; });
+    Object.keys(merged.trashPurged).forEach(function (key) {
+      if (parseTs(merged.trashPurged[key]) <= resetTs) delete merged.trashPurged[key];
+    });
+    if (parseTs(merged.trashClearedAt) <= resetTs) merged.trashClearedAt = '';
+    Object.keys(merged.deleted).forEach(function (id) {
+      if (parseTs(merged.deleted[id]) <= resetTs) delete merged.deleted[id];
+    });
+
+    return sanitizeState(merged);
+  }
+
   /* Перед записью забираем чужие правки из localStorage, иначе эта вкладка их перетрёт */
   function mergeDiskBeforePersist() {
     var text;
@@ -1505,10 +1582,17 @@
     if (isResetState(disk)) {
       // Намеренный сброс применяем, если он не старше; при равенстве отметок побеждает
       // явная очистка, иначе старая вкладка воскресила бы удалённое в ту же миллисекунду
-      if (parseTs(disk.updatedAt) >= parseTs(state.updatedAt)) state = sanitizeState(disk);
+      if (parseTs(disk.updatedAt) >= parseTs(state.updatedAt)) {
+        state = reapplyNewerThanReset(sanitizeState(disk), state);
+      }
       return;
     }
     state = mergeStates(state, disk);
+  }
+
+  /* Публичная обёртка слияния с диском без записи: нужна тестам и проверкам */
+  function mergeDiskState() {
+    mergeDiskBeforePersist();
   }
 
   function hasClearPending() {
@@ -2491,6 +2575,8 @@
     },
 
     isResetState: isResetState,
+    reapplyNewerThanReset: reapplyNewerThanReset,
+    mergeDiskState: mergeDiskState,
 
     /* Маркер неотправленной очистки: storage владеет ключом, sync только спрашивает */
     hasClearPending: hasClearPending,
@@ -2537,8 +2623,12 @@
     },
 
     resetAll: function () {
-      // Пока очистка не ушла в облако, push не должен сливать удалённое обратно
-      try { localStorage.setItem(CLEAR_PENDING_KEY, '1'); } catch (e) {}
+      // Пока очистка не ушла в облако, push не должен сливать удалённое обратно.
+      // В local-режиме отправлять некуда: маркер только завис бы навсегда
+      var provider = (WM.sync && WM.sync.getProvider) ? WM.sync.getProvider() : 'local';
+      if (provider !== 'local') {
+        try { localStorage.setItem(CLEAR_PENDING_KEY, '1'); } catch (e) {}
+      }
       state = createDefaultState();
       persist(false, false, true);
       return state;

@@ -1034,6 +1034,7 @@ body.modal-open {
   display: flex;
   align-items: center;
   gap: 9px;
+  flex: 1 1 auto;
   min-width: 0;
   padding: 0;
   border: 0;
@@ -1068,6 +1069,10 @@ body.modal-open {
 }
 
 .category-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-size: 15px;
   font-weight: 700;
   color: var(--text-primary);

@@ -784,7 +784,7 @@
     };
     content.addEventListener('click', openItem);
     content.addEventListener('keydown', function (e) {
-      // Ссылка магазина внутри строки остаётся самостоятельной: её Enter не открывает карточку
+      // Активируем только саму строку: внутри нет вложенных интерактивных элементов
       if (e.target !== e.currentTarget) return;
       if (!WM.utils.isActivationKey(e.key)) return;
       // Как у нативной кнопки: Enter активирует сразу, пробел - только на keyup, здесь гасим прокрутку
@@ -806,7 +806,8 @@
       badges.appendChild(createCreditBadge(bundle.type, bundle.customType, isSingleCredit ? null : bundle.name));
     }
     if (item.store || item.link) {
-      badges.appendChild(createStoreBadge(item.store, item.link));
+      // В строке только бейдж: ссылка на магазин живёт в карточке позиции
+      badges.appendChild(createStoreBadge(item.store, ''));
     }
     if (item.note) {
       badges.appendChild(el('span', 'badge badge-note-hint', WM.i18n.t('badge_note')));
