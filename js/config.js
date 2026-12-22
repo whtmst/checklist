@@ -101,7 +101,7 @@
 
     /* Реальные ссылки поддержки из .github/FUNDING.yml и DONATE.md */
     DONATE_LINKS: [
-      { id: 'patreon', label: 'Patreon', url: 'https://patreon.com/whtmst' },
+      // { id: 'patreon', label: 'Patreon', url: 'https://patreon.com/whtmst' },
       { id: 'dalink', label: 'DaLink', url: 'https://dalink.to/whtmst' },
       { id: 'donationalerts', label: 'DonationAlerts', url: 'https://www.donationalerts.com/r/whtmst' },
       { id: 'card', labelKey: 'donate_card_label', label: 'Direct card transfer (Leobank AZN)', url: 'https://github.com/whtmst/checklist/blob/main/DONATE.md' }
