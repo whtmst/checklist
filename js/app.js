@@ -30,6 +30,7 @@
   var viewingItemId = null;
   var toastTimer = null;
   var lastStorageLevel = '';
+  var lastStorageToastAt = 0;
   var newItemDraft = null;
   var pendingImportText = '';
   var formSnapshots = {};
@@ -382,6 +383,15 @@
       node.onmouseenter = null;
       node.onmouseleave = null;
     }
+  }
+
+  /* Тост об успехе только после реальной записи: при сбое persist показываем ошибку */
+  function showSavedToast(key) {
+    if (WM.storage.getLastPersistError()) {
+      showToast(WM.i18n.t('toast_storage_save_failed'));
+      return;
+    }
+    if (key) showToast(WM.i18n.t(key));
   }
 
   function setSyncStatus(level, label) {
@@ -2750,7 +2760,7 @@
       clearNewItemDraft();
       closeModal('itemModal');
       refreshUI();
-      showToast(WM.i18n.t('toast_item_saved'));
+      showSavedToast('toast_item_saved');
     });
 
     document.getElementById('deleteItemBtn').addEventListener('click', function () {
@@ -2813,7 +2823,7 @@
 
       closeModal('bundleModal');
       refreshUI();
-      showToast(WM.i18n.t('toast_credit_saved'));
+      showSavedToast('toast_credit_saved');
     });
 
     document.getElementById('deleteBundleBtn').addEventListener('click', function () {
@@ -2864,7 +2874,7 @@
       else WM.storage.addSubscription(payload);
       closeModal('subscriptionModal');
       refreshUI();
-      showToast(WM.i18n.t('toast_sub_saved'));
+      showSavedToast('toast_sub_saved');
     });
 
     document.getElementById('deleteSubscriptionBtn').addEventListener('click', function () {
@@ -2903,11 +2913,11 @@
         var prevBudget = cat ? cat.budget : 0;
         WM.storage.renameCategory(id, name);
         if (budget !== prevBudget) WM.storage.setCategoryBudget(id, budget);
-        showToast(WM.i18n.t('toast_cat_renamed'));
+        showSavedToast('toast_cat_renamed');
       } else {
         var createdCat = WM.storage.addCategory(name);
         if (budget > 0) WM.storage.setCategoryBudget(createdCat.id, budget);
-        showToast(WM.i18n.t('toast_cat_created'));
+        showSavedToast('toast_cat_created');
       }
       closeModal('categoryModal');
       refreshUI();
@@ -2937,11 +2947,11 @@
       }
       if (id) {
         WM.storage.renameTab(id, name);
-        showToast(WM.i18n.t('toast_tab_renamed'));
+        showSavedToast('toast_tab_renamed');
       } else {
         WM.storage.addTab(name);
         resetFilters(false);
-        showToast(WM.i18n.t('toast_tab_created'));
+        showSavedToast('toast_tab_created');
       }
       closeModal('tabModal');
       refreshUI();
@@ -3704,8 +3714,13 @@
     // Последний показанный уровень с прошлой сессии; ошибки до подписки не теряем
     lastStorageLevel = WM.storage.getStorageWarnLevel();
     WM.storage.onPersistError(function () {
-      // Откладываем на конец задачи: иначе тост действия с сообщением об успехе затрёт ошибку
-      setTimeout(function () { showToast(WM.i18n.t('toast_storage_save_failed')); }, 0);
+      // Не спамим одинаковым тостом: одно предупреждение на серию ошибок
+      var now = Date.now();
+      if (now - lastStorageToastAt >= 30000) {
+        lastStorageToastAt = now;
+        // Откладываем на конец задачи: иначе тост действия с сообщением об успехе затрёт ошибку
+        setTimeout(function () { showToast(WM.i18n.t('toast_storage_save_failed')); }, 0);
+      }
       checkStoragePressure(true);
     });
     if (WM.storage.getLastPersistError()) {

@@ -77,6 +77,10 @@
         }
       }
     } catch (e) {}
+    // В local-режиме маркер очистки некуда отправить: он завис бы навсегда
+    if (settings.provider === 'local' && WM.storage && WM.storage.clearClearPending) {
+      WM.storage.clearClearPending();
+    }
     return settings;
   }
 
@@ -787,7 +791,9 @@
     }
   }
 
-  /* Авто-пул: обычные изменения сливаем, явную очистку применяем, без изменений пропускаем */
+  /* Авто-пул: обычные изменения сливаем, явную очистку применяем, без изменений пропускаем.
+     При равных отметках побеждает локальное: это осознанное решение против сдвига часов
+     между устройствами, иначе пул бесконечно гонял бы один и тот же снимок. */
   function decidePullAction(info) {
     if (!info || !info.hasRemote) return 'skip';
     if (info.sameUpdatedAt) return 'skip';

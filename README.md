@@ -77,6 +77,8 @@ One cloud provider is active at a time: Local, GitHub Secret Gist, GitLab Privat
 
 Tokens and OAuth data never leave the browser, except for requests to the API of the provider you chose.
 
+`localStorage` has a browser-defined size limit. When it fills up, the app keeps working from memory and shows a storage warning instead of a "saved" confirmation: every write goes through `persist()` in `js/storage.js`, which reports failures to the UI.
+
 ---
 
 ## Your own Dropbox App Key (for your own copies)

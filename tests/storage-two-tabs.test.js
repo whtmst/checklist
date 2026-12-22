@@ -46,3 +46,31 @@ test('очистка в одной вкладке не воскресает за
   const ids = saved.tabs.flatMap((t) => t.items.map((it) => it.id));
   assert.ok(!ids.includes(oldItem.id), 'удалённая позиция не вернулась');
 });
+
+test('сброс в одной вкладке не стирает более новую правку другой', () => {
+  const WM = bootWM();
+  WM.storage.replaceState({ tabs: [{ id: 't1', name: 'Main', categories: [], items: [] }] });
+  const reset = WM.storage.resetAll();
+  // Другая вкладка успела сохранить позицию позже сброса
+  const disk = JSON.parse(JSON.stringify(reset));
+  disk.tabs[0].items.push({ id: 'late', title: 'Late', price: 5, updatedAt: new Date(Date.parse(reset.updatedAt) + 1000).toISOString() });
+  disk.updatedAt = new Date(Date.parse(reset.updatedAt) + 1000).toISOString();
+  global.localStorage.setItem('wm_checklist_state_v1', JSON.stringify(disk));
+
+  const merged = WM.storage.reapplyNewerThanReset(reset, disk);
+  assert.strictEqual(merged.tabs[0].items.some((i) => i.id === 'late'), true);
+});
+
+test('в local-режиме сброс не оставляет CLEAR_PENDING', () => {
+  const WM = bootWM();
+  WM.sync = { getProvider: () => 'local' };
+  WM.storage.resetAll();
+  assert.strictEqual(WM.storage.hasClearPending(), false);
+});
+
+test('с подключённым облаком сброс ставит CLEAR_PENDING', () => {
+  const WM = bootWM();
+  WM.sync = { getProvider: () => 'github' };
+  WM.storage.resetAll();
+  assert.strictEqual(WM.storage.hasClearPending(), true);
+});
