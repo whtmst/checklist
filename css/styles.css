@@ -1022,12 +1022,32 @@ body.modal-open {
   background-color: var(--bg-surface-hover);
 }
 
-.category-header-left {
+.category-heading {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  margin: 0;
+  font: inherit;
+}
+
+.category-toggle {
   display: flex;
   align-items: center;
   gap: 9px;
   min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
   cursor: pointer;
+}
+
+.category-toggle:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+  border-radius: var(--radius-sm);
 }
 
 .cat-chevron {
@@ -1176,6 +1196,12 @@ body.modal-open {
   gap: 5px;
   min-width: 0;
   cursor: pointer;
+}
+
+.item-content:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
 }
 
 .item-badges {

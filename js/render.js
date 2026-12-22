@@ -578,14 +578,28 @@
       var block = el('section', 'category-block' + (cat.collapsed ? ' is-collapsed' : ''));
 
       var header = el('div', 'category-header');
-      header.addEventListener('click', function () {
+      var toggleCategory = function () {
         handlers.onToggleCategoryCollapse(cat.id);
+      };
+      header.addEventListener('click', function () {
+        toggleCategory();
+        // После перерисовки возвращаем фокус на кнопку той же категории
+        var fresh = document.querySelector('.category-toggle[aria-controls="cat-items-' + CSS.escape(cat.id) + '"]');
+        if (fresh) fresh.focus({ preventScroll: true });
       });
-      var left = el('div', 'category-header-left');
-      left.appendChild(el('span', 'cat-chevron', '▾'));
-      left.appendChild(el('h2', 'category-name', cat.name));
+
+      var heading = el('h2', 'category-heading');
+      var toggle = el('button', 'category-toggle');
+      toggle.type = 'button';
+      toggle.setAttribute('aria-expanded', cat.collapsed ? 'false' : 'true');
+      toggle.setAttribute('aria-controls', 'cat-items-' + cat.id);
+      var chevron = el('span', 'cat-chevron', '▾');
+      chevron.setAttribute('aria-hidden', 'true');
+      toggle.appendChild(chevron);
+      toggle.appendChild(el('span', 'category-name', cat.name));
       var checkedInCat = catItemsAll.filter(function (x) { return x.checked; }).length;
-      left.appendChild(el('span', 'category-count', checkedInCat + '/' + catItemsAll.length));
+      toggle.appendChild(el('span', 'category-count', checkedInCat + '/' + catItemsAll.length));
+      heading.appendChild(toggle);
 
       var catSum = 0;
       catItemsAll.forEach(function (it) { catSum += it.price; });
@@ -617,11 +631,12 @@
         right.appendChild(budgetWrap);
       }
 
-      header.appendChild(left);
+      header.appendChild(heading);
       header.appendChild(right);
       block.appendChild(header);
 
       var itemsWrap = el('div', 'category-items');
+      itemsWrap.id = 'cat-items-' + cat.id;
       if (catItems.length === 0) {
         var emptyRow = el('div', 'category-empty');
         emptyRow.appendChild(el('span', '', WM.i18n.t('cat_empty_text')));
@@ -761,9 +776,25 @@
     row.appendChild(cb);
 
     var content = el('div', 'item-content');
+    content.setAttribute('role', 'button');
+    content.tabIndex = 0;
     content.title = WM.i18n.t('tip_open_card');
-    content.addEventListener('click', function () {
+    var openItem = function () {
       handlers.onViewItem(item.id);
+    };
+    content.addEventListener('click', openItem);
+    content.addEventListener('keydown', function (e) {
+      // Ссылка магазина внутри строки остаётся самостоятельной: её Enter не открывает карточку
+      if (e.target !== e.currentTarget) return;
+      if (!WM.utils.isActivationKey(e.key)) return;
+      // Как у нативной кнопки: Enter активирует сразу, пробел - только на keyup, здесь гасим прокрутку
+      e.preventDefault();
+      if (e.key === 'Enter') openItem();
+    });
+    content.addEventListener('keyup', function (e) {
+      if (e.target !== e.currentTarget) return;
+      if (e.key !== ' ' && e.key !== 'Spacebar') return;
+      openItem();
     });
 
     var badges = el('div', 'item-badges');

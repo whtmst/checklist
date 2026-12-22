@@ -556,6 +556,11 @@
         isUrgent: diffDays >= 0 && diffDays <= 7,
         statusText: statusText
       };
+    },
+
+    /* Клавиши, которыми браузер активирует кнопку */
+    isActivationKey: function (key) {
+      return key === 'Enter' || key === ' ' || key === 'Spacebar';
     }
   };
 })(window);

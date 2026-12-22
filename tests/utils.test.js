@@ -61,6 +61,15 @@ test('shareLengthLevel: пороги 1900 и 8000', () => {
   assert.strictEqual(WM.utils.shareLengthLevel(8001), 'blocked');
 });
 
+test('isActivationKey: Enter и пробел активируют, остальное нет', () => {
+  const WM = bootWM();
+  assert.strictEqual(WM.utils.isActivationKey('Enter'), true);
+  assert.strictEqual(WM.utils.isActivationKey(' '), true);
+  assert.strictEqual(WM.utils.isActivationKey('Spacebar'), true);
+  assert.strictEqual(WM.utils.isActivationKey('Escape'), false);
+  assert.strictEqual(WM.utils.isActivationKey('Tab'), false);
+});
+
 test('shareLengthLevel берёт пороги из WM.CONFIG', () => {
   const WM = bootWM();
   assert.strictEqual(WM.CONFIG.SHARE_SOFT_LIMIT, 1900);
