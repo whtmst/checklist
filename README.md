@@ -32,7 +32,7 @@ A responsive offline checklist, purchase tracker and ledger for installments, cr
 - **Tuned to you**: currency presets and a custom symbol, store and subscription management (rename, hide, delete), hiding built-in credit types and creating your own, card limit and monthly income tracking, per-category budgets with a progress bar and overrun highlight, and money, date and time formats that follow the language with per-device overrides.
 - **Quick search (Spotlight `Ctrl+K` / `/`)**: instant search across all tabs with filter chips (`Not bought`, `Bought`, `In credit`, `Cash`).
 - **Multi-cloud sync (one active provider at a time)**:
-  - **Local** - browser only, plus manual `.json` export/import and a smart backup reminder (`Off` / 7 / 14 / 30 days, default 14).
+  - **Local** - browser only, plus manual `.json` export/import (import asks **Replace / Merge / Cancel**) and a smart backup reminder (`Off` / 7 / 14 / 30 days, default 14).
   - **GitHub Secret Gist** - up to 10 MB (`raw_url` fallback), background checks via `ETag 304`, photos by URL.
   - **GitLab Private Snippets** - up to **50 MB**, native CORS, photos by URL.
   - **Dropbox (App Folder)** - **2 GB free**, **one-click** sign-in via OAuth 2.0 PKCE with a persistent `refresh_token`, plus **direct photo upload** from the device (up to 3 per item). For developers and their own copies, settings have a separate **"Own App Key"** spoiler.
@@ -70,7 +70,7 @@ One cloud provider is active at a time: Local, GitHub Secret Gist, GitLab Privat
 
 | Provider | Free limit | What it supports |
 | --- | --- | --- |
-| Local | browser only | manual `.json` export/import, smart backup reminder (`Off` / 7 / 14 / 30 days, default 14) |
+| Local | browser only | manual `.json` export/import (import asks Replace / Merge / Cancel), smart backup reminder (`Off` / 7 / 14 / 30 days, default 14) |
 | GitHub Secret Gist | up to 10 MB | `raw_url` fallback, background checks via `ETag 304`, photos by URL |
 | GitLab Private Snippets | up to **50 MB** | native CORS, photos by URL |
 | Dropbox App Folder | **2 GB** free | one-click sign-in via OAuth 2.0 PKCE with a persistent `refresh_token`, direct photo upload from the device (up to 3 per item) |
@@ -106,6 +106,7 @@ In the main **WM_CHECKLIST** app Dropbox sign-in is already configured and works
 ├── DONATE.md           # Details for voluntary support
 ├── LICENSE             # Project license (source-available)
 ├── AGENTS.md           # Rules and context for AI agents
+├── llms.txt            # Short app summary for AI agents
 ├── manifest.json       # PWA manifest
 ├── sw.js               # Service Worker (offline cache)
 ├── .gitignore          # Ignored files

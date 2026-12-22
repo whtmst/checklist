@@ -32,9 +32,9 @@ Masaüstü və mobil üçün adaptiv oflayn çeklist, alış-veriş izləyicisi 
 - **Özünüzə uyğunlaşdırma**: valyuta presetləri və öz simvolunuz, mağaza və abunələrin idarəsi (adlandırma, gizlətmə, silmə), daxili kredit növlərinin gizlədilməsi və öz növlərinizin yaradılması, kart limiti və aylıq gəlir, tərəqqi zolağı və aşma vurğusu ilə kateqoriya büdcələri, həmçinin dilə uyğun, cihazda dəyişdirilə bilən rəqəm, pul, tarix və vaxt formatları.
 - **Sürətli axtarış (Spotlight `Ctrl+K` / `/`)**: filtr çipləri ilə (`Alınmayıb`, `Alınıb`, `Kreditdə`, `Nağd`) bütün tablarda ani axtarış.
 - **Çoxbuludlu sinxronizasiya (bir aktiv provayder seçimi)**:
-  - **Local** - yalnız brauzerdə + `.json` əl ilə eksport/import və axıllı backup xatırlatması (`Off` / 7 / 14 / 30 gün, standart 14).
+  - **Local** - yalnız brauzerdə + `.json` əl ilə eksport/import (import zamanı **Əvəz et / Birləşdir / Ləğv et** soruşulur) və axıllı backup xatırlatması (`Off` / 7 / 14 / 30 gün, standart 14).
   - **GitHub Secret Gist** - 10 MB-dək (`raw_url` fallback), `ETag 304` ilə fon yoxlaması, fotolar URL ilə.
-  - **GitLab Private Snippets** - **50 MB**-dək, nativ CORS, fotolar URL ilə.
+  - **GitLab Private Snippets** - ən çoxu **50 MB**, nativ CORS, fotolar URL ilə.
   - **Dropbox (App Folder)** - **2 GB pulsuz**, OAuth 2.0 PKCE ilə **bir kliklə giriş** və daimi `refresh_token`, üstəgəl cihazdan **birbaşa foto yükləmə** (hər məhsula 3-ə qədər). Öz nüsxələriniz üçün ayarlarda ayrıca **«Öz App Key»** bölməsi var.
 - **Təhlükəsiz foto yükləmə (Dropbox + WebP)**: göndərməzdən əvvəl hər şəkil brauzerin nativ dekoderi ilə dekodlanır, təmiz `<canvas>` üzərində yenidən çəkilir (maks. `1280px`, `WebP` sıxılma) - bu ölçünü 5-15 dəfə azaldır, bütün EXIF/GPS metadatasını silir və faylı zərərsizləşdirir. Foto aydın silindikdə, eləcə də zibil qutusu birdəfəlik təmizləndikdə Dropbox-dakı fayllar və boş qovluqlar avtomatik silinir; o vaxta qədər silinmiş kartların, kateqoriyaların və tabların fotoları zibil qutusunda saxlanılır.
 - **Tamamlanmış məzmun arxivi**: alınanları kartdaki bir düymə ilə və ya arxiv pəncərəsindən hamısını birdən arxivləşdirin - məzmun iş siyahılarından gizlədilir, amma tabını, kateqoriyasını, kreditini və qrafikini saxlayır, bir kliklə bərpa olunur. Arxiv pəncərəsində yekunlar görünür: say, nağd məbləğ və kreditdəki məzmunun sayı.
@@ -70,12 +70,14 @@ Eyni anda bir bulud provayderi aktiv olur: Local, GitHub Secret Gist, GitLab Pri
 
 | Provayder | Pulsuz limit | Nə dəstəkləyir |
 | --- | --- | --- |
-| Local | yalnız brauzer | `.json` əl ilə eksport/import, axıllı backup xatırlatması (`Off` / 7 / 14 / 30 gün, standart 14) |
+| Local | yalnız brauzer | `.json` əl ilə eksport/import (import zamanı Əvəz et / Birləşdir / Ləğv et soruşulur), axıllı backup xatırlatması (`Off` / 7 / 14 / 30 gün, standart 14) |
 | GitHub Secret Gist | 10 MB-dək | `raw_url` fallback, `ETag 304` ilə fon yoxlaması, fotolar URL ilə |
 | GitLab Private Snippets | **50 MB**-dək | nativ CORS, fotolar URL ilə |
 | Dropbox App Folder | **2 GB** pulsuz | OAuth 2.0 PKCE ilə bir kliklə giriş və daimi `refresh_token`, cihazdan birbaşa foto yükləmə (hər məhsula 3-ə qədər) |
 
 Tokenlər və OAuth məlumatları brauzeri tərk etmir, yalnız seçdiyiniz provayderin API-sinə sorğular istisnadır.
+
+`localStorage`-ın brauzer tərəfindən təyin olunan ölçü limiti var. O dolduqda tətbiq yaddaşdan işləməyə davam edir və «saxlanıldı» təsdiqi yerinə yaddaş xəbərdarlığı göstərir: hər yazı `js/storage.js` faylındaki `persist()` funksiyasından keçir və o, xətaları interfeysə bildirir.
 
 ---
 
@@ -104,6 +106,7 @@ Tokenlər və OAuth məlumatları brauzeri tərk etmir, yalnız seçdiyiniz prov
 ├── DONATE.md           # Könüllü dəstək üçün rekvizitlər
 ├── LICENSE             # Layihə lisenziyası (source-available)
 ├── AGENTS.md           # AI agentləri üçün qaydalar və kontekst
+├── llms.txt            # AI agentləri üçün qısa tətbiq təsviri
 ├── manifest.json       # PWA manifesti
 ├── sw.js               # Service Worker (oflayn keş)
 ├── .gitignore          # İqnor edilən fayllar
